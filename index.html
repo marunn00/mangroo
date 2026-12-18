@@ -75,7 +75,7 @@ h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:18px}
 .hero h1{font-size:clamp(54px,11vw,128px);line-height:1;letter-spacing:.02em;display:flex;align-items:baseline;gap:.35em;flex-wrap:wrap}
 .hero h1 .lat{font:500 clamp(14px,2vw,22px) var(--mono);letter-spacing:.32em;color:var(--ink2)}
 .tag{font-family:var(--serif);font-size:clamp(18px,2.2vw,24px);margin:14px 0 26px;color:var(--ink2)}
-.hero-fig{position:relative;margin:0;aspect-ratio:2/1;min-height:240px;overflow:hidden;border-radius:14px;background:var(--sky1);
+.hero-fig{position:relative;margin:0;width:100%;aspect-ratio:2/1;min-height:240px;overflow:hidden;border-radius:14px;background:var(--sky1);
   -webkit-mask-image:linear-gradient(to bottom,#000 80%,transparent);mask-image:linear-gradient(to bottom,#000 80%,transparent)}
 .hero-svg,.hero-img{position:absolute;inset:0;width:100%;height:100%}
 .hero-img{object-fit:cover;object-position:50% 62%;opacity:0;transition:opacity .5s}
@@ -245,6 +245,139 @@ footer{margin-top:72px;padding:28px 0 60px;border-top:1px solid var(--ink);font:
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:80;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;font-size:13px;display:flex;gap:14px;align-items:center}
 .toast[hidden]{display:none}
 .toast button{border:0;background:none;color:var(--bg);font:700 13px var(--mono);text-decoration:underline;padding:0}
+/* ---- v0.2 proposal layer (기존 토큰만 사용, 비파괴) ---- */
+[hidden]{display:none!important}
+.metastrip{display:flex;flex-wrap:wrap;gap:4px 0;letter-spacing:.08em}
+.metastrip span{padding:0 14px;border-left:1px solid var(--line)}
+.metastrip span:first-child{padding-left:0;border-left:0}
+.metastrip b{color:var(--ac);font-weight:600}
+.pv{padding:18px;margin-top:34px}
+.pv-h{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;align-items:center;margin-bottom:8px}
+.pv-h h3{font:600 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
+.pv-h .btnrow{margin:0}
+.pvw{overflow-x:auto}
+.pvw svg{display:block;width:100%;min-width:680px;height:auto}
+.pv .g1,.pv .g2,.pv .g3{transition:opacity var(--settle)}
+.pv[data-focus="1"] :is(.g2,.g3),.pv[data-focus="2"] :is(.g1,.g3),.pv[data-focus="3"] :is(.g1,.g2){opacity:.18}
+.pt{font:11px var(--mono);fill:var(--ink2)}.pb{font:700 12px var(--sans);fill:var(--ink)}.pa{font:700 12px var(--sans);fill:var(--ac)}.pg{font:700 12px var(--sans);fill:var(--teal)}
+.stages{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.stages li{position:relative}
+.stages li:not(:last-child)::after{content:"→";position:absolute;right:-19px;top:50%;transform:translateY(-50%);font:600 15px var(--mono);color:var(--ink2)}
+.stages button{width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-top:3px solid var(--line);border-radius:6px;background:var(--sf);display:grid;gap:2px;transition:background var(--settle),border-color var(--settle)}
+.stages button b{font:600 14px var(--serif)}
+.stages button span{font:12px var(--mono);color:var(--ink2)}
+.stages .hitl{font:600 11px var(--mono);color:var(--gold-t);font-style:normal}
+.stages button[aria-pressed="true"]{border-color:var(--ink);border-top-color:var(--ac);background:var(--bg2)}
+@media(max-width:700px){.stages{grid-template-columns:1fr;gap:6px}.stages li::after{display:none}}
+.tabs{display:flex;gap:6px;margin:0 0 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:10px 14px;font:600 13px var(--mono);color:var(--ink2);border-bottom:3px solid transparent;margin-bottom:-1px;transition:color var(--settle),border-color var(--settle)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ac)}
+.xr80{margin-top:14px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--bg)}
+.xr80 .sw{margin-top:8px;background:var(--sf)}
+.xr80 h4,.score h4{font:600 11px var(--mono);letter-spacing:.12em;margin:0 0 4px;color:var(--ink2)}
+.xrp{font:700 15px var(--mono);margin:8px 0 0}
+.xrm{display:flex;height:8px;border-radius:2px;overflow:hidden;border:1px solid var(--ink2);margin:6px 0 10px}
+.xrm i.k{background:var(--ink2)}.xrm i.n{flex:1;background:var(--gold)}
+.xrb{font-size:13.5px;line-height:1.85;margin:0}
+.xrb span{transition:background var(--settle),color var(--settle)}
+.xrb .mk{background:color-mix(in srgb,var(--ink2) 45%,transparent);color:transparent;border-radius:3px;user-select:none}
+.xrb .hl{background:color-mix(in srgb,var(--gold) 30%,transparent);font-weight:600;box-shadow:inset 0 -2px var(--ac)}
+.score{margin-top:12px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);font-size:13px}
+.score h4{grid-column:1/-1}
+.pips{display:flex;gap:4px}
+.pip{width:22px;height:22px;border-radius:4px;display:grid;place-items:center;font:700 12px var(--mono);border:2px solid currentColor}
+.pip.h{background:var(--teal);color:var(--bg);border-color:var(--teal)}
+.pip.m{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.pip.o{color:var(--gold-t);border-style:dashed}
+.fb{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.fb .step b{color:var(--ac)}
+.wb{margin:9px 0;font-size:12.5px}
+.wb .wh{display:flex;justify-content:space-between;gap:8px}
+.wb .tr{display:block;height:6px;background:var(--bg2);border-radius:2px;overflow:hidden;margin-top:4px;border:1px solid var(--line)}
+.wb .tr i{display:block;height:100%;background:var(--teal);transition:width var(--settle) ease-out}
+.wb .tr i.t2{background:var(--gold)}
+.wb em{font-style:normal;font-weight:700;color:var(--ac);margin-left:6px}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:start}
+@media(max-width:1000px){.phones{grid-template-columns:1fr}}
+.phone{max-width:330px;width:100%;margin:0 auto;border:2px solid var(--ink);border-radius:30px;padding:14px 14px 18px;background:var(--sf);min-height:580px}
+.phone::before{content:"";display:block;width:64px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.ph-st{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--ink2);margin-bottom:8px}
+.phone h4{font:600 16px var(--serif);margin:0 0 2px}
+.phone .sub{font:11.5px var(--mono);color:var(--ink2);margin:0 0 6px}
+.pc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--bg);font-size:13px;line-height:1.55}
+.pc .tg{display:block;font:700 10.5px var(--mono);letter-spacing:.08em;color:var(--teal)}
+.pc.cor .tg{color:var(--ac)}.pc.hold .tg{color:var(--gold-t)}
+.pc.off,.vt.off{opacity:.5}
+.phcap{text-align:center;font:600 11px var(--mono);letter-spacing:.12em;color:var(--ink2);margin-top:10px}
+.pxr{margin:8px 0;padding:0;list-style:none;font-size:13px}
+.pxr li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px dashed var(--line)}
+.pxr li:first-child{border-top:0}
+.pxr b{font:600 12px var(--mono)}
+.vt{border-left:2px solid var(--line);margin:8px 0 8px 6px;padding-left:14px;font-size:13px}
+.vt div{position:relative;padding:5px 0}
+.vt div::before{content:"";position:absolute;left:-20px;top:11px;width:10px;height:10px;border-radius:50%;background:var(--sf);border:2px solid var(--ink2)}
+.vt div.p::before{background:var(--teal);border-color:var(--teal)}
+.vt div.c::before{background:var(--ac);border-color:var(--ac)}
+.vt small{display:block;font:11px var(--mono);color:var(--ink2)}
+.dmw{overflow-x:auto;padding:14px 16px}
+table.dm{width:100%;border-collapse:collapse;min-width:680px}
+table.dm th{font:600 11.5px/1.4 var(--mono);color:var(--ink2);text-align:center;padding:6px 6px 10px;vertical-align:bottom}
+table.dm tbody th{text-align:left;font:600 14px var(--serif);color:var(--ink);padding:12px 6px;border-top:1px solid var(--line);width:24%}
+table.dm td{text-align:center;padding:0;border-top:1px solid var(--line)}
+table.dm tr.me th,table.dm tr.me td{border-top:2px solid var(--ink)}
+table.dm tr.me th{color:var(--teal)}
+.dc{width:100%;padding:12px 0;border:0;background:none}
+.dc:hover,.dc[aria-pressed="true"]{background:var(--bg2)}
+.dot{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);vertical-align:middle}
+.dot.f{background:var(--ink)}.dot.p{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%)}
+tr.me .dot{border-color:var(--teal)}tr.me .dot.f{background:var(--teal)}
+.dml{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 0;font:11.5px var(--mono);color:var(--ink2);align-items:center}
+.dml .dot{width:13px;height:13px;margin-right:6px;vertical-align:-2px}
+.tsg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:1000px){.tsg{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.tsg{grid-template-columns:1fr}}
+.tsc{text-align:left;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--sf);display:flex;flex-direction:column;gap:6px;min-height:176px;transition:background var(--settle),border-color var(--settle)}
+.tsc:hover{border-color:var(--ink2)}
+.tsc .n{font:600 11px var(--mono);letter-spacing:.14em;color:var(--ac)}
+.tsc h3{font-size:16px}
+.tsc .k{font:11.5px/1.6 var(--mono);color:var(--ink2)}
+.tsc[aria-pressed="true"]{border-color:var(--ink);background:var(--bg2);box-shadow:inset 0 3px 0 var(--ac)}
+.tsd{margin-top:14px;padding:18px;display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:20px}
+@media(max-width:900px){.tsd{grid-template-columns:1fr}}
+.tsd h4{font:700 11px var(--mono);letter-spacing:.14em;color:var(--teal);margin:0 0 6px}
+.tsd .swap h4{color:var(--ac)}.tsd .sla h4{color:var(--gold-t)}
+.tsd p,.tsd ul{margin:0;font-size:13.5px;line-height:1.7}
+.tsd ul{padding-left:1.1em}
+.tsd .ttl{grid-column:1/-1;font:600 18px var(--serif)}
+.gates{padding:18px;margin-top:6px}
+.gsum{font:700 13px var(--mono);margin:0 0 6px}
+.gate{display:grid;grid-template-columns:240px 1fr 220px;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.gname b{display:block;font:600 14.5px var(--serif)}
+.gname span,.gnote{font:11.5px/1.55 var(--mono);color:var(--ink2)}
+.gbars{display:grid;grid-template-columns:62px 1fr 110px;gap:7px 10px;align-items:center;font:11.5px var(--mono)}
+.gtrack{height:12px;border-radius:2px;background:var(--bg2);position:relative;overflow:hidden;border:1px solid var(--line)}
+.gtrack i{display:block;height:100%;background:var(--ink)}
+.gtrack.cur{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--line) 5px 6px);border:1px dashed var(--ink2)}
+.gtrack u{position:absolute;top:0;bottom:0;width:2px;background:var(--ac)}
+.gv{font-weight:700;text-align:right}
+@media(max-width:900px){.gate{grid-template-columns:1fr}}
+.gb{cursor:pointer}
+.gb rect{fill:var(--bg);stroke:var(--ink);stroke-width:1}
+.gb text{font:11px var(--mono);fill:var(--ink)}
+.gb:hover rect,.gb.on rect{fill:var(--ink)}
+.gb:hover text,.gb.on text{fill:var(--bg)}
+.gb.dim{opacity:.35}
+.gb:focus{outline:none}.gb:focus-visible rect{stroke:var(--ac);stroke-width:3}
+.gb.pr rect{stroke:var(--ac);stroke-width:2}
+.gl{font:600 12px var(--serif);fill:var(--ink)}
+.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+@media(max-width:1000px){.roles{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.roles{grid-template-columns:1fr}}
+.role{text-align:left;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--sf);display:grid;gap:6px;font-size:13px;line-height:1.55;align-content:start}
+.role b{font:600 15px var(--serif)}
+.role .k{font:600 11px var(--mono);color:var(--teal);letter-spacing:.1em}
+.role .hand{font:11.5px/1.5 var(--mono);color:var(--ink2);border-top:1px dashed var(--line);padding-top:6px}
+.role[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 3px 0 var(--ac);background:var(--bg2)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
 </style>
@@ -260,8 +393,11 @@ footer{margin-top:72px;padding:28px 0 60px;border-top:1px solid var(--ink);font:
     <a href="#s00"><b>00</b><span>Dispatch</span></a>
     <a href="#s01"><b>01</b><span>Fog Engine</span></a>
     <a href="#s02"><b>02</b><span>Control Tower</span></a>
-    <a href="#s03"><b>03</b><span>Architecture</span></a>
-    <a href="#s04"><b>04</b><span>Contract</span></a>
+    <a href="#s03"><b>03</b><span>Compare</span></a>
+    <a href="#s04"><b>04</b><span>Tech Stack</span></a>
+    <a href="#s05"><b>05</b><span>Gates</span></a>
+    <a href="#s06"><b>06</b><span>Architecture</span></a>
+    <a href="#s07"><b>07</b><span>Contract</span></a>
   </nav>
   <button class="tog" id="themeBtn" aria-pressed="false" title="테마 전환">운해 / 야간</button>
 </div>
@@ -269,7 +405,7 @@ footer{margin-top:72px;padding:28px 0 60px;border-top:1px solid var(--ink);font:
 <main>
 <!-- 00 -->
 <section class="hero wrap" id="s00">
-  <div class="metastrip">Technical Brief · Dec 2026 · Event-Ledger Agent · v0.1 Architecture</div>
+  <div class="metastrip" role="group" aria-label="과제 개요"><span><b>AI 에이전트 앱개발</b> · 과제 제안</span><span>4인 · 2주(12/19–12/31)</span><span>1/5 발표</span><span>대상: 반도체 장비 영업 / 2차전지 취준생</span><span>Technical Brief v0.2</span></div>
   <h1><span>望樓</span><span class="lat">MANGROO</span></h1>
   <p class="tag">멀리 바라보고 본질을 발견하다.</p>
 
@@ -308,6 +444,21 @@ footer{margin-top:72px;padding:28px 0 60px;border-top:1px solid var(--ink);font:
   <div class="prose" style="margin-top:34px">
     <p>뉴스는 같은 사실을 여러 번 옮겨 적는다. 망루는 그 위에서 처음 말한 문서만 본다.<button class="sn-ref" aria-expanded="false" aria-label="각주 1"></button><span class="sidenote">1차 출처(primary source): 사실을 처음 공식 기록한 문서. 여기서는 전자공시(DART), 나라장터 공고, 정부 고시·정책브리핑, 업계 공식 RSS를 뜻한다.</span> 그리고 문서가 아니라 <em>사건</em>을 기록한다. 같은 사건에 정정이 붙으면, 이전 판단은 지워지지 않고 새 판단으로 접힌다.</p>
   </div>
+
+  <div class="card pv" id="pv" data-focus="0">
+    <div class="pv-h">
+      <h3>문제 대비 · 같은 공시 한 건, 24시간</h3>
+      <div class="btnrow" role="group" aria-label="문제 강조">
+        <button class="step" data-f="0" aria-pressed="true">전체</button>
+        <button class="step" data-f="1" aria-pressed="false">① 너무 넓고 늦다</button>
+        <button class="step" data-f="2" aria-pressed="false">② 같은 내용 반복</button>
+        <button class="step" data-f="3" aria-pressed="false">③ 그 뒤를 모른다</button>
+      </div>
+    </div>
+    <div class="pvw"><svg id="pvSvg" viewBox="0 0 1000 300" role="img" aria-label="공시 시각 T0 이후 24시간 동안 일반 뉴스 앱은 +2시간에 첫 기사, 재탕 23건, 정정 누락. MANGROO는 1차 출처 1건과 정정 Δ 갱신."></svg></div>
+    <p class="archcap" id="pvCap" aria-live="polite"></p>
+    <p class="tiny">가상 시나리오입니다. 재탕 23건은 제안서의 예시 수치이고, 지연 +2h와 정정 시각 +20h는 시연용 가정으로 <span class="badge">미확인(측정 예정)</span>입니다.</p>
+  </div>
 </section>
 
 <!-- 01 -->
@@ -317,6 +468,12 @@ footer{margin-top:72px;padding:28px 0 60px;border-top:1px solid var(--ink);font:
   <div class="prose">
     <p>가상의 하루치 스트림 120건을 2차원 임베딩 공간에 놓았다. 4개의 단계를 누르면 재탕 뉴스와 홍보 자료는 규칙과 임베딩 유사도로 병합되어 아래 그림자 층으로 동면하고, 남은 1차 출처 18건이 6개 사건으로 이어진다.<button class="sn-ref" aria-expanded="false" aria-label="각주 2"></button><span class="sidenote">입자 구성은 재탕 뉴스 78 · 홍보/PR 24 · DART 8 · 나라장터 6 · 정부 고시 4. 좌표·cos 값은 시연용 결정적 난수이며 실제 임베딩이 아니다. 102/120 = 85.0%.</span></p>
   </div>
+  <ol class="stages" id="stages" aria-label="3단계와 사람 확인 지점">
+    <li><button data-st="1" aria-pressed="true"><b>① 가져오기</b><span>감시 · 병합</span><em class="hitl">◆ 사람 확인 · 관심 지도 승인</em></button></li>
+    <li><button data-st="3" aria-pressed="false"><b>② 걸러 보기</b><span>X-Ray · 검증</span><em class="hitl">◆ 사람 확인 · 애매한 묶음 · ‘보류’</em></button></li>
+    <li><button data-st="4" aria-pressed="false"><b>③ 따라가기</b><span>사건 원장 · 정정</span><em class="hitl">◆ 사람 확인 · 사건 종결</em></button></li>
+  </ol>
+  <p class="tiny" id="stageNote" aria-live="polite" style="margin:0 0 14px"></p>
   <div class="btnrow" id="steps" role="group" aria-label="처리 단계">
     <button class="step" data-s="1" aria-pressed="true">01 원시 스트림 120</button>
     <button class="step" data-s="2" aria-pressed="false">02 규칙+임베딩 병합 −85%</button>
@@ -348,7 +505,11 @@ footer{margin-top:72px;padding:28px 0 60px;border-top:1px solid var(--ink);font:
   <div class="prose">
     <p>왼쪽은 1차 출처가 들어오는 길, 가운데는 사건 원장과 정정 Diff, 오른쪽은 같은 공시를 내 업무의 언어로 바꾸는 렌즈다. 나라장터 장애 스위치를 켜도 브리핑은 멈추지 않고 해당 줄만 <span class="badge">보류</span>로 바뀐다.<button class="sn-ref" aria-expanded="false" aria-label="각주 3"></button><span class="sidenote">네이버 검색 API는 2026-09 특약 개정(AI 요약·DB 축적 금지)으로 의도적으로 배제했다. 언론 보도는 공식 RSS·공공 API로만 보조한다. 약관 원문 대조는 아직 하지 않았다.</span></p>
   </div>
-  <div class="console">
+  <div class="tabs" id="viewTabs" role="tablist" aria-label="화면 보기 전환">
+    <button role="tab" id="tabTower" data-v="tower" aria-selected="true" aria-controls="viewTower">컨트롤 타워 뷰</button>
+    <button role="tab" id="tabMobile" data-v="mobile" aria-selected="false" tabindex="-1" aria-controls="viewMobile">모바일 3화면 프리뷰 · 브리핑 · 2초 X-Ray · 사건 원장</button>
+  </div>
+  <div class="console" id="viewTower" role="tabpanel" aria-labelledby="tabTower">
     <!-- left -->
     <section class="card pane" aria-labelledby="pL">
       <h3 id="pL"><span>1차 출처 감시</span><button class="ghost" id="resetBtn" title="콘솔 상태 초기화">초기화</button></h3>
@@ -366,6 +527,24 @@ footer{margin-top:72px;padding:28px 0 60px;border-top:1px solid var(--ink);font:
       <div class="diff" id="diff"></div>
       <table class="xr" id="xr"></table>
       <div class="miss" id="miss"></div>
+      <div class="xr80">
+        <h4>X-Ray 80 / 20 · 이미 아는 내용 가리기</h4>
+        <button class="sw" id="xrSw" role="switch" aria-checked="false"><span class="k"></span><span>이미 아는 80% 가리기 ↔ 새 20%만 하이라이트<br><span class="small">1탭 전환 · 마지막 열람 이후 새로 생긴 문장만 남깁니다</span></span></button>
+        <p class="xrp" id="xrPct"></p>
+        <div class="xrm" id="xrMeter" aria-hidden="true"></div>
+        <p class="xrb" id="xrBody"></p>
+      </div>
+      <div class="score" id="score">
+        <h4>저자 예측 성적표 · 업계지 칼럼</h4>
+        <div class="pips" role="img" aria-label="적중 2, 빗나감 1, 진행 중 1"><span class="pip h">✓</span><span class="pip h">✓</span><span class="pip m">✕</span><span class="pip o">…</span></div>
+        <div>내가 읽은 예측 4건: <b>적중 2 · 빗나감 1 · 진행 중 1</b> <span class="badge">표본 적음</span></div>
+      </div>
+      <div class="fb" role="group" aria-label="이 카드에 대한 피드백">
+        <button class="step" data-f="imp"><b>＋</b> 중요</button>
+        <button class="step" data-f="no"><b>−</b> 관심 없음</button>
+        <button class="step" data-f="bad"><b>✕</b> 틀림</button>
+      </div>
+      <p class="tiny" id="fbState" aria-live="polite"></p>
     </section>
     <!-- right -->
     <section class="card pane cart" aria-labelledby="pR">
@@ -373,16 +552,106 @@ footer{margin-top:72px;padding:28px 0 60px;border-top:1px solid var(--ink);font:
       <div class="lenses" id="lenses" role="group" aria-label="렌즈 선택"></div>
       <dl id="cartOut"></dl>
       <div class="budget"><div class="small" id="cartTok"></div><div class="meter"><i id="cartMeter"></i></div><div class="small" style="margin-top:8px" id="lensMs"></div></div>
+      <div class="budget" id="wmap"><div class="small" style="font-weight:600;margin-bottom:4px">관심 지도 가중치 · 시연 값</div><div id="wbars"></div></div>
     </section>
+  </div>
+
+  <div id="viewMobile" role="tabpanel" aria-labelledby="tabMobile" hidden>
+    <div class="phones">
+      <div>
+        <div class="phone" aria-label="화면 1 아침 변경 브리핑">
+          <div class="ph-st"><span>08:00</span><span>5G</span></div>
+          <h4>오늘 달라진 것</h4><p class="sub">어제 18:20 이후</p>
+          <div class="pc"><span class="tg">DART · 공시 발표 사실</span>고객사 A, 후공정 라인 증설 투자<br><span class="small">기사화 전 · 관련 기사 7건은 하나로 묶음</span><br><span class="small">내 업무: 담당 고객사, 장비 문의 시점</span></div>
+          <div class="pc cor"><span class="tg">정정 알림</span>경쟁사 C 수주 금액 정정<br><span class="small">지난주 카드를 고쳤어요</span></div>
+          <div class="pc hold"><span class="tg">업계지 · 전망 · 보류</span>“내년 발주 2배” · 독립 근거 1건 → 보류</div>
+          <button class="ghost" id="hideBtn" aria-expanded="false" style="width:100%">재탕이라 숨긴 기사 23건 · 펼쳐 보기</button>
+          <div class="pc" id="hideBody" hidden>같은 사건 · 새 사실 0 · 그림자 동면 23건. 원문은 복제하지 않고 링크만 보관합니다.</div>
+        </div>
+        <div class="phcap">① 아침 변경 브리핑</div>
+      </div>
+      <div>
+        <div class="phone" aria-label="화면 2 열기 전 2초 X-Ray">
+          <div class="ph-st"><span>08:02</span><span>5G</span></div>
+          <h4>열기 전 2초 X-Ray 성분표</h4><p class="sub">업계지 · 경제 — “장비 발주 폭발… 내년 2배”</p>
+          <ul class="pxr">
+            <li><span>1차 출처</span><b>없음</b></li>
+            <li><span>협찬·제휴 표기</span><b>1건 감지</b></li>
+            <li><span>감정 자극도</span><b>78 / 100</b></li>
+            <li><span>내가 이미 아는 내용</span><b id="pxKnown">80%</b></li>
+            <li><span>빠진 정보</span><b>근거 수치·표본</b></li>
+          </ul>
+          <div class="pc"><span class="tg">저자 성적표</span>내가 읽은 예측 4건<br>적중 2 · 빗나감 1 · 진행 중 1 <span class="badge">표본 적음</span></div>
+          <button class="step" id="xrSw2" aria-pressed="false" style="width:100%">새 20%만 읽기</button>
+          <p class="xrb" id="pxBody" style="margin-top:10px"></p>
+        </div>
+        <div class="phcap">② 열기 전 2초 X-Ray</div>
+      </div>
+      <div>
+        <div class="phone" aria-label="화면 3 사건 원장" id="phLedger">
+          <div class="ph-st"><span>12:30</span><span>5G</span></div>
+          <h4>사건 원장 · 고객사 A 증설</h4><p class="sub">보도 → 발표 → 확정 → 정정</p>
+          <div class="vt">
+            <div><small>11/04 업계지 보도</small>“증설 검토” · 불확실</div>
+            <div><small>11/28 IR 발표</small>투자 계획 언급</div>
+            <div class="p"><small>12/18 DART 공시</small>금액·기간 확정 · 발표 사실</div>
+            <div class="c"><small>01/02 정정 공시</small>금액 수정 → 지난 카드 갱신</div>
+          </div>
+          <div class="pc hold"><span class="tg">연결된 예측</span>“내년 발주 2배” (업계지 칼럼)<br>판정: 진행 중 · 기한 2027.12</div>
+          <button class="ghost" id="stopBtn" aria-pressed="false" style="width:100%">이 사건 그만 보기</button>
+        </div>
+        <div class="phcap">③ 사건 원장</div>
+      </div>
+    </div>
+    <p class="tiny">화면 속 회사명·인물·수치는 제안서의 예시이며 가상입니다. 데스크톱 컨트롤 타워와 같은 X-Ray 토글 상태를 공유합니다.</p>
   </div>
 </section>
 
-<!-- 03 -->
+<!-- 03 compare -->
 <section class="wrap" id="s03">
-  <div class="eyebrow"><b>03</b> Architecture · vector index · equations · efficiency</div>
+  <div class="eyebrow"><b>03</b> Differentiation · Tufte dot-matrix</div>
+  <h2>한 단계씩은 해도, 세 단계를 기록으로 잇는 곳은 없다</h2>
+  <div class="prose">
+    <p>제안서 비교표의 세 열(가져오기 · 걸러 보기 · 따라가기)을 다섯 개의 축으로 풀어 점으로 찍었다. 칸을 누르면 그렇게 판단한 이유가 아래에 뜬다.<button class="sn-ref" aria-expanded="false" aria-label="각주 4"></button><span class="sidenote">저자 판정이다. 각 서비스의 실제 기능을 따로 실측하거나 약관·문서와 대조하지 않았고, MANGROO 행은 설계 목표로 구현·측정 전이다.</span></p>
+  </div>
+  <div class="card dmw"><table class="dm" id="dm"></table></div>
+  <p class="dml"><span><i class="dot f"></i>제안서 비교표에 명시</span><span><i class="dot p"></i>부분적</span><span><i class="dot"></i>없음 · 근거 없음</span><span class="badge">저자 판정 · 미확인(실측 전)</span></p>
+  <p class="archcap" id="dmCap" aria-live="polite">칸을 눌러 판단 근거를 확인하세요.</p>
+</section>
+
+<!-- 04 tech stack -->
+<section class="wrap" id="s04">
+  <div class="eyebrow"><b>04</b> Persistence · 8 layers · tech-stack inspector</div>
+  <h2>가볍게, 그러나 깨지지 않게 — 여덟 칸의 선택 근거</h2>
+  <div class="prose">
+    <p>카드를 누르면 왜 그것을 골랐는지, 무엇을 버렸는지, 어디까지 지킬 것인지가 아래에 열린다. 초안의 지뢰 몇 개를 이미 걷어냈다.<button class="sn-ref" aria-expanded="false" aria-label="각주 5"></button><span class="sidenote">초안에서 바꾼 것: http.server(프로덕션 비권장) → FastAPI, 네이버 뉴스 검색 API 배제, Render 무료 인스턴스(비영속 디스크·슬립) → 정적 호스팅과 영속 저장. 약관 문구는 팀 문서 요약이며 원문 대조 전이다.</span></p>
+  </div>
+  <div class="tsg" id="tsGrid" role="group" aria-label="8대 퍼시스턴스"></div>
+  <div class="card tsd" id="tsDetail" aria-live="polite"></div>
+</section>
+
+<!-- 05 gates -->
+<section class="wrap" id="s05">
+  <div class="eyebrow"><b>05</b> Acceptance gates · 2-week plan · 4 roles</div>
+  <h2>합격 기준 네 개, 그리고 12월 31일까지 두 주</h2>
+  <div class="prose">
+    <p>목표선은 제안서에서 가져왔고, 현재 칸은 아직 비어 있다. 실측 전에는 채우지 않는다.<button class="sn-ref" aria-expanded="false" aria-label="각주 6"></button><span class="sidenote">제안서는 일 단위 일정이 아니라 1주차·2주차·발표 세 구간만 정한다. 간트의 막대도 주 단위로만 그렸다.</span></p>
+  </div>
+  <div class="card gates" id="gates"></div>
+  <div class="card arch" style="margin-top:18px">
+    <svg viewBox="0 0 1000 330" id="gantt" role="group" aria-label="2주 개발 간트 차트"></svg>
+    <p class="archcap" id="ganttCap" aria-live="polite">막대를 누르면 해당 역할이 강조됩니다.</p>
+  </div>
+  <div class="roles" id="roles" role="group" aria-label="4인 역할"></div>
+  <p class="tiny">역할 4개는 제안서 개발 계획 · 역할 표 그대로입니다. ‘넘기는 것’은 이 페이지에서 정리한 인터페이스 안(案)이며 제안서 원문에는 없습니다.</p>
+</section>
+
+<!-- 06 -->
+<section class="wrap" id="s06">
+  <div class="eyebrow"><b>06</b> Architecture · vector index · equations · efficiency</div>
   <h2>수집은 넓게, 기록은 한 줄로</h2>
   <div class="prose">
-    <p>파이프라인은 일곱 칸이다. 사람이 한 번 승인한 출처 지도(Mapper)만 따라 수집하고, 병합은 싼 규칙부터 비싼 LLM 순으로 내려간다. 원장은 SQLite WAL 단일 쓰기 파일 하나다.<button class="sn-ref" aria-expanded="false" aria-label="각주 4"></button><span class="sidenote">벡터 검색은 별도 서버 없이 임베딩 BLOB + 코사인으로 시작하고, 규모가 커지면 sqlite 벡터 확장으로 옮기는 설계 옵션이다. 어느 쪽도 아직 구현·측정하지 않았다.</span></p>
+    <p>파이프라인은 일곱 칸이다. 사람이 한 번 승인한 출처 지도(Mapper)만 따라 수집하고, 병합은 싼 규칙부터 비싼 LLM 순으로 내려간다. 원장은 SQLite WAL 단일 쓰기 파일 하나다.<button class="sn-ref" aria-expanded="false" aria-label="각주 7"></button><span class="sidenote">벡터 검색은 별도 서버 없이 임베딩 BLOB + 코사인으로 시작하고, 규모가 커지면 sqlite 벡터 확장으로 옮기는 설계 옵션이다. 어느 쪽도 아직 구현·측정하지 않았다.</span></p>
   </div>
   <div class="card arch">
     <svg viewBox="0 0 1120 250" role="group" aria-label="시스템 흐름도: 일곱 단계" id="archSvg"></svg>
@@ -392,7 +661,7 @@ footer{margin-top:72px;padding:28px 0 60px;border-top:1px solid var(--ink);font:
     <div class="card eq">
       <h3>선형 수렴 · 정정 역순 도착 방어</h3>
       <pre>State(e, t) = fold(Sort_rcept_no(Ledger(e)))</pre>
-      <p>도착 순서가 아니라 접수번호 순으로 접는다. 정정이 원공시보다 먼저 도착해도 같은 상태로 수렴한다. 아래 04에서 직접 섞어 볼 수 있다.</p>
+      <p>도착 순서가 아니라 접수번호 순으로 접는다. 정정이 원공시보다 먼저 도착해도 같은 상태로 수렴한다. 아래 07에서 직접 섞어 볼 수 있다.</p>
     </div>
     <div class="card eq">
       <h3>차등 망각 · FadeMem + 그림자 동면</h3>
@@ -410,12 +679,12 @@ footer{margin-top:72px;padding:28px 0 60px;border-top:1px solid var(--ink);font:
   </div>
 </section>
 
-<!-- 04 -->
-<section class="wrap" id="s04">
-  <div class="eyebrow"><b>04</b> Engineering contract · honest limits</div>
+<!-- 07 -->
+<section class="wrap" id="s07">
+  <div class="eyebrow"><b>07</b> Engineering contract · honest limits</div>
   <h2>품질 기준과 정직한 경계</h2>
   <div class="prose">
-    <p>아래 상수는 이 페이지의 동작에 실제로 쓰인다. 값마다 이유가 있고, 정정 강조는 한 번만 터진다.<button class="sn-ref" aria-expanded="false" aria-label="각주 5"></button><span class="sidenote">코드 블록은 스크립트의 상수 값을 그대로 읽어 그린다. 문서와 동작이 어긋날 수 없게 하려는 장치다.</span></p>
+    <p>아래 상수는 이 페이지의 동작에 실제로 쓰인다. 값마다 이유가 있고, 정정 강조는 한 번만 터진다.<button class="sn-ref" aria-expanded="false" aria-label="각주 8"></button><span class="sidenote">코드 블록은 스크립트의 상수 값을 그대로 읽어 그린다. 문서와 동작이 어긋날 수 없게 하려는 장치다.</span></p>
   </div>
   <pre class="code" id="constBlock" aria-label="조작감 상수"></pre>
 
@@ -471,6 +740,10 @@ const TOOLTIP_HIT_PX = 12;        // 입자 호버 판정 반경: 손가락·마
 const AVG_DOC_TOKENS = 1200;      // 문서 1건 평균 입력 토큰(설계 가정, 실측 아님)
 const CARTRIDGE_BUDGET_TOK = 300; // 렌즈 카트리지 상한 토큰
 const IMPACT_FLASH_ONCE = true;   // 정정 강조는 세션당 1회만 — 경고 피로 방지
+const INTERACTION_BUDGET_MS = 100; // 모든 인터랙션의 체감 응답 상한 — 넘으면 화면에 초과로 표시
+const WEIGHT_UP = .10;            // [중요] 1회 가중치 증가: 한 번의 신호가 지도를 뒤집지 않는 크기
+const WEIGHT_DOWN = .15;          // [관심 없음] 1회 감소: 억제는 강조보다 빨리 반영해 알림 피로를 줄임
+const TRUST_DOWN = .10;           // [틀림] 1회 출처 신뢰도 감소: 출처 하나의 오류로 전체를 버리지 않는 크기
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -576,8 +849,19 @@ function setStep(n) {
   if (n === 4 && (!IMPACT_FLASH_ONCE || !flashedOnce)) { flashedOnce = true; pulseT0 = performance.now(); }
   PT.forEach(p => { const t = target(p, n); p.tx = t[0]; p.ty = t[1]; if (reduced) { p.x = p.tx; p.y = p.ty; } });
   if (reduced) Object.keys(sc).forEach(k => sc[k] = scT[k]);
-  telemetry(); showTip(); kick();
+  telemetry(); showTip(); updateStages(); kick();
 }
+const STAGE_OF = [0, 1, 1, 2, 3];
+const STAGE_NOTE = ["",
+  "◆ 사람 확인: 관심 지도(감시할 출처 목록)를 사람이 승인해야 수집이 시작됩니다.",
+  "병합은 규칙·임베딩이 자동 처리하고, 애매한 묶음만 ◆ 사용자 확인으로 올라옵니다.",
+  "② 걸러 보기: 1차 출처 18건을 6개 사건으로 선별하고 근거가 부족하면 ◆ ‘보류’로 사람에게 돌려보냅니다.",
+  "③ 따라가기: 정정이 오면 지난 카드를 자동 갱신하고, 사건 종결 · ‘이 사건 그만 보기’는 ◆ 사람이 정합니다."];
+function updateStages() {
+  $$("#stages button").forEach((b, i) => b.setAttribute("aria-pressed", String(i + 1 === STAGE_OF[step])));
+  $("#stageNote").textContent = STAGE_NOTE[step];
+}
+$$("#stages button").forEach(b => b.addEventListener("click", () => setStep(+b.dataset.st)));
 function telemetry() {
   const merged = step >= 2, sig = merged ? 100 : PRIM_N / TOTAL * 100;
   $("#tSig").textContent = sig.toFixed(1) + "%"; $("#tMeter").style.width = sig + "%";
@@ -755,7 +1039,69 @@ const SOURCES = [
   { id: "ind", n: "업계 공식 RSS", d: "마지막 수신 12-09 15:10 · 신규 4", line: "공정 장비 표준 개정 초안 공개" }
 ];
 const S = { ev: 0, st: 0, lens: 0, fail: "off" };
-let failTimer = 0, flashDone = false, undoSnap = null, undoTimer = 0;
+let failTimer = 0, flashDone = false, undoFn = null, undoTimer = 0;
+
+/* ---- 02+ · X-Ray 80/20 · 피드백 가중치 · 모바일 프리뷰 (모두 로컬 상태, 네트워크 0건) ---- */
+const FACTS = [
+  [[0, "업계지 보도: 고객사 A가 후공정 라인 증설을 검토 중이다."], [1, "IR 자료: 투자 규모 2,400억 원, 완공 2027 상반기 목표."], [1, "IR 자료는 공시가 아니어서 금액의 법적 확정 여부를 알 수 없다."],
+   [2, "DART 공시로 금액 2,400억 원 · 완료 2027-06-30이 확정됐다."], [3, "정정 공시: 금액 1,860억 원, 완료 2027-12-31, 이사회 승인 후 확정 조건이 새로 붙었다."]],
+  [[0, "업계지 보도: 반도체 장비 대형 발주설이 돈다. 문서번호는 없다."], [1, "나라장터 사전규격 R26BK0001이 공개됐다. 금액은 18.0억."], [1, "의견접수는 12-14까지, 중소기업자간 경쟁이 예정돼 있다."],
+   [2, "입찰공고 20261212-001: 마감 12-19, 직접생산확인이 필수다."], [3, "정정공고: 금액 16.5억, 마감 12-26, 참가 제한이 없어졌다(일반경쟁)."]]
+];
+const PHONE_FACTS = [[0, "국내 장비 업계가 내년 발주를 크게 늘릴 것이라는 전망이 나왔다."], [0, "고객사 A의 후공정 증설이 근거로 거론된다."], [0, "업계 관계자는 ‘수요가 몰린다’고 말했다."], [0, "관련 업체 주가가 올랐다는 내용이 이어진다."], [1, "발주 2배의 근거는 업계지 자체 설문 1건뿐이다."]];
+const TOPICS = ["반도체 후공정 증설", "공공 조달 · 장비", "소재 수출 고시", "2차전지 공급망"];
+const TRUSTS = ["업계지·보도 (2차) 신뢰도", "공식 1차 (DART·나라장터) 신뢰도"];
+const W_INIT = { t: [.70, .55, .40, .30], s: [.50, .90] };
+const FB_NAME = { imp: "중요", no: "관심 없음", bad: "틀림" };
+let Wt = JSON.parse(JSON.stringify(W_INIT)), fbLog = [], lastChg = null, xrOn = false;
+
+function xrSpans(list, readStage) {
+  return list.map(f => { const old = f[0] < readStage; return '<span class="' + (xrOn ? (old ? "mk" : "hl") : "") + '">' + f[1] + "</span>"; }).join(" ");
+}
+function renderXray() {
+  const facts = FACTS[S.ev].filter(f => f[0] <= S.st), known = facts.filter(f => f[0] < S.st).length, pct = Math.round(known / facts.length * 100);
+  $("#xrSw").setAttribute("aria-checked", String(xrOn));
+  $("#xrPct").textContent = known ? "이미 아는 " + pct + "% · 새 " + (100 - pct) + "%" : "첫 열람 · 전부 새 내용";
+  $("#xrMeter").innerHTML = '<i class="k" style="width:' + pct + '%"></i><i class="n"></i>';
+  $("#xrBody").innerHTML = xrSpans(facts, S.st);
+  const pk = PHONE_FACTS.filter(f => f[0] < 1).length;
+  $("#pxKnown").textContent = Math.round(pk / PHONE_FACTS.length * 100) + "%";
+  $("#xrSw2").setAttribute("aria-pressed", String(xrOn));
+  $("#pxBody").innerHTML = xrSpans(PHONE_FACTS, 1);
+}
+function renderFb() {
+  const row = (name, v, i, kind, t2) => '<div class="wb"><div class="wh"><span>' + name + '</span><span class="mono">' + v.toFixed(2) + (lastChg && lastChg.kind === kind && lastChg.i === i ? "<em>" + (lastChg.d > 0 ? "+" : "−") + Math.abs(lastChg.d).toFixed(2) + "</em>" : "") + '</span></div><span class="tr"><i class="' + (t2 ? "t2" : "") + '" style="width:' + Math.round(v * 100) + '%"></i></span></div>';
+  $("#wbars").innerHTML = Wt.t.map((v, i) => row(TOPICS[i], v, i, "t", false)).join("") + Wt.s.map((v, i) => row(TRUSTS[i], v, i, "s", true)).join("");
+  $("#fbState").textContent = fbLog.length ? "피드백 " + fbLog.length + "건 · 마지막: " + fbLog[fbLog.length - 1] + " · 로컬 기록(네트워크 호출 0건)" : "피드백을 누르면 오른쪽 관심 지도 가중치가 바로 바뀌고 " + (RESET_UNDO_GRACE_MS / 1000) + "초 동안 되돌릴 수 있습니다.";
+}
+const TOPIC_OF = [0, 1];
+function applyFb(kind) {
+  const snap = JSON.parse(JSON.stringify(Wt)), prevChg = lastChg, ti = TOPIC_OF[S.ev], si = S.st <= 1 ? 0 : 1;
+  let desc;
+  if (kind === "imp") { const b = Wt.t[ti]; Wt.t[ti] = clamp(b + WEIGHT_UP, 0, 1); lastChg = { kind: "t", i: ti, d: Wt.t[ti] - b }; desc = "중요 → " + TOPICS[ti]; }
+  else if (kind === "no") { const b = Wt.t[ti]; Wt.t[ti] = clamp(b - WEIGHT_DOWN, 0, 1); lastChg = { kind: "t", i: ti, d: Wt.t[ti] - b }; desc = "관심 없음 → " + TOPICS[ti]; }
+  else { const b = Wt.s[si]; Wt.s[si] = clamp(b - TRUST_DOWN, 0, 1); lastChg = { kind: "s", i: si, d: Wt.s[si] - b }; desc = "틀림 → " + TRUSTS[si]; }
+  fbLog.push(desc); renderFb();
+  toast("[" + FB_NAME[kind] + "] 반영했습니다", () => { Wt = snap; lastChg = prevChg; fbLog.pop(); renderFb(); });
+}
+$$(".fb .step").forEach(b => b.addEventListener("click", () => timed(() => applyFb(b.dataset.f))));
+$("#xrSw").addEventListener("click", () => timed(() => { xrOn = !xrOn; renderXray(); }));
+$("#xrSw2").addEventListener("click", () => timed(() => { xrOn = !xrOn; renderXray(); }));
+$("#hideBtn").addEventListener("click", e => { const o = $("#hideBody").hidden; $("#hideBody").hidden = !o; e.currentTarget.setAttribute("aria-expanded", String(o)); e.currentTarget.textContent = o ? "접기" : "재탕이라 숨긴 기사 23건 · 펼쳐 보기"; });
+$("#stopBtn").addEventListener("click", e => {
+  const b = e.currentTarget, was = b.getAttribute("aria-pressed") === "true";
+  const apply = v => { b.setAttribute("aria-pressed", String(v)); b.textContent = v ? "관찰 재개" : "이 사건 그만 보기"; $("#phLedger").querySelector(".vt").classList.toggle("off", v); };
+  apply(!was); toast(was ? "관찰을 다시 시작합니다" : "이 사건 관찰을 멈췄습니다", () => apply(was));
+});
+function setView(v) {
+  $$("#viewTabs [role=tab]").forEach(b => { const on = b.dataset.v === v; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
+  $("#viewTower").hidden = v !== "tower"; $("#viewMobile").hidden = v !== "mobile";
+}
+$("#viewTabs").addEventListener("click", e => { const b = e.target.closest("[role=tab]"); if (b) timed(() => setView(b.dataset.v)); });
+$("#viewTabs").addEventListener("keydown", e => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  const to = $("#tabTower").getAttribute("aria-selected") === "true" ? "mobile" : "tower"; setView(to); $(to === "tower" ? "#tabTower" : "#tabMobile").focus();
+});
 
 function render() {
   const e = EV[S.ev], st = e.st[S.st], g2bDown = S.fail !== "off" && e.ok === "g2b";
@@ -796,8 +1142,9 @@ function render() {
   const tok = Math.ceil((LENS[S.lens].spec.length + 70) / 1.6);
   $("#cartTok").textContent = "카트리지 ≈ " + tok + " / " + CARTRIDGE_BUDGET_TOK + " tok (추정: 글자 수 ÷ 1.6)";
   $("#cartMeter").style.width = Math.min(100, tok / CARTRIDGE_BUDGET_TOK * 100) + "%";
+  renderXray(); renderFb();
 }
-function timed(fn) { const t0 = performance.now(); fn(); $("#lensMs").textContent = "마지막 조작 스크립트 처리 " + (performance.now() - t0).toFixed(1) + " ms (목표 <100ms)"; }
+function timed(fn) { const t0 = performance.now(); fn(); const ms = performance.now() - t0; $("#lensMs").textContent = "마지막 조작 스크립트 처리 " + ms.toFixed(1) + " ms (목표 <" + INTERACTION_BUDGET_MS + "ms" + (ms < INTERACTION_BUDGET_MS ? " · 예산 내)" : " · 초과)"); }
 $("#evChips").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) timed(() => { S.ev = +b.dataset.i; S.st = 0; render(); }); });
 $("#tl").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; const i = +b.dataset.i; const g2bDown = S.fail !== "off" && EV[S.ev].ok === "g2b"; if (g2bDown && i > S.st) return; timed(() => { S.st = i; render(); }); });
 $("#lenses").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) timed(() => { S.lens = +b.dataset.i; render(); }); });
@@ -807,16 +1154,19 @@ $("#failSw").addEventListener("click", () => {
   if (S.fail === "off") { S.fail = "wait"; failTimer = setTimeout(() => { S.fail = "down"; render(); }, FETCH_TIMEOUT_SEC * 1000); } else S.fail = "off";
   render();
 });
-function toast(msg) { $("#toastMsg").textContent = msg; $("#toast").hidden = false; clearTimeout(undoTimer); undoTimer = setTimeout(() => { $("#toast").hidden = true; undoSnap = null; }, RESET_UNDO_GRACE_MS); }
+function toast(msg, undo) { $("#toastMsg").textContent = msg; undoFn = undo; $("#toast").hidden = false; clearTimeout(undoTimer); undoTimer = setTimeout(() => { $("#toast").hidden = true; undoFn = null; }, RESET_UNDO_GRACE_MS); }
 $("#resetBtn").addEventListener("click", () => {
-  undoSnap = Object.assign({}, S); clearTimeout(failTimer);
-  Object.assign(S, { ev: 0, st: 0, lens: 0, fail: "off" }); render(); toast("콘솔을 초기화했습니다");
+  const snap = Object.assign({}, S); clearTimeout(failTimer);
+  Object.assign(S, { ev: 0, st: 0, lens: 0, fail: "off" }); render();
+  toast("콘솔을 초기화했습니다", () => {
+    Object.assign(S, snap);
+    if (S.fail === "wait") failTimer = setTimeout(() => { S.fail = "down"; render(); }, FETCH_TIMEOUT_SEC * 1000);
+    render();
+  });
 });
 $("#undoBtn").addEventListener("click", () => {
-  if (!undoSnap) return;
-  Object.assign(S, undoSnap); undoSnap = null; clearTimeout(undoTimer); $("#toast").hidden = true;
-  if (S.fail === "wait") failTimer = setTimeout(() => { S.fail = "down"; render(); }, FETCH_TIMEOUT_SEC * 1000);
-  render();
+  if (!undoFn) return;
+  const f = undoFn; undoFn = null; clearTimeout(undoTimer); $("#toast").hidden = true; f();
 });
 render();
 
@@ -856,7 +1206,10 @@ $("#constBlock").innerHTML = [
   ["RESET_UNDO_GRACE_MS", RESET_UNDO_GRACE_MS, "초기화 실수를 읽고 되돌릴 최소 시간"],
   ["FETCH_TIMEOUT_SEC", FETCH_TIMEOUT_SEC, "출처 1곳이 전체를 막지 못하게 하는 상한, 초과 시 보류"],
   ["PARTICLE_TAU_MS", PARTICLE_TAU_MS, "입자 감속 보간 시상수(약 420ms에 95%)"],
-  ["IMPACT_FLASH_ONCE", IMPACT_FLASH_ONCE, "정정 강조는 세션당 1회 — 경고 피로 방지"]
+  ["IMPACT_FLASH_ONCE", IMPACT_FLASH_ONCE, "정정 강조는 세션당 1회 — 경고 피로 방지"],
+  ["INTERACTION_BUDGET_MS", INTERACTION_BUDGET_MS, "모든 인터랙션 체감 응답 상한 — 02 하단에 실측 표시"],
+  ["WEIGHT_UP / DOWN", WEIGHT_UP + " / " + WEIGHT_DOWN, "[중요] 소폭 강화, [관심 없음] 더 빠른 억제"],
+  ["TRUST_DOWN", TRUST_DOWN, "[틀림]은 주제가 아니라 출처 신뢰도만 낮춤"]
 ].map(r => (r[0] + " = " + r[1]).padEnd(32) + '<span class="c">// ' + r[2] + "</span>").join("\n");
 
 const FIL = [
@@ -879,6 +1232,155 @@ function conv() {
 }
 $("#cvBtn").addEventListener("click", () => { pi = (pi + 1) % PERMS.length; conv(); });
 conv();
+
+/* ================= 00 · problem contrast (24h) ================= */
+(function () {
+  const X0 = 140, PX = 800 / 24, hx = h => X0 + h * PX, Y1 = 100, Y2 = 205;
+  const mk = (x, y) => '<g><line x1="' + (x - 8) + '" y1="' + (y - 8) + '" x2="' + (x + 8) + '" y2="' + (y + 8) + '" stroke="var(--ac)" stroke-width="3"/><line x1="' + (x + 8) + '" y1="' + (y - 8) + '" x2="' + (x - 8) + '" y2="' + (y + 8) + '" stroke="var(--ac)" stroke-width="3"/></g>';
+  let o = '<line x1="' + X0 + '" y1="26" x2="' + X0 + '" y2="256" stroke="var(--ink2)" stroke-dasharray="3 4"/><text class="pt" x="' + (X0 + 6) + '" y="20">T0 · 1차 출처에 공시 게시</text>';
+  o += '<text class="pb" x="' + X0 + '" y="46">일반 뉴스 앱</text><text class="pt" x="' + (X0 + 92) + '" y="46">재탕 23건 · 지연 +2h · 정정 누락</text>';
+  o += '<line x1="' + X0 + '" y1="' + Y1 + '" x2="' + hx(24) + '" y2="' + Y1 + '" stroke="var(--line)" stroke-width="2"/>';
+  o += '<g class="g1"><path d="M' + X0 + ' 118V126H' + hx(2) + 'V118" fill="none" stroke="var(--ac)" stroke-width="1.5"/><text class="pa" x="' + (hx(2) + 8) + '" y="131">지연 +2h</text></g>';
+  let dots = ""; for (let i = 0; i < 23; i++) dots += '<circle cx="' + hx(2 + i).toFixed(1) + '" cy="' + (Y1 + ((i % 3) - 1) * 9) + '" r="4.2" fill="var(--ink2)"/>';
+  o += '<g class="g2">' + dots + '<text class="pa" x="' + hx(11) + '" y="78" text-anchor="middle">재탕 23건 — 같은 사건을 23번</text></g>';
+  o += '<g class="g3"><circle cx="' + hx(20) + '" cy="' + Y1 + '" r="14" fill="var(--sf)"/>' + mk(hx(20), Y1) + '<text class="pa" x="' + hx(20) + '" y="131" text-anchor="middle">정정이 나와도 지난 카드는 그대로</text></g>';
+  o += '<text class="pg" x="' + X0 + '" y="148">MANGROO</text><text class="pt" x="' + (X0 + 78) + '" y="148">1차 출처 1건 · 정정 Δ 갱신</text>';
+  o += '<line x1="' + X0 + '" y1="' + Y2 + '" x2="' + hx(24) + '" y2="' + Y2 + '" stroke="var(--teal)" stroke-width="3"/>';
+  o += '<g class="g1"><circle cx="' + X0 + '" cy="' + Y2 + '" r="8" fill="var(--teal)"/><text class="pg" x="' + (X0 + 14) + '" y="232">1차 출처 선행 · 1건</text></g>';
+  o += '<g class="g2"><text class="pg" x="' + (X0 + 14) + '" y="188">재탕 묶음 → 카드 1장 · 나머지는 그림자 동면</text></g>';
+  o += '<g class="g3"><circle cx="' + hx(20) + '" cy="' + Y2 + '" r="13" fill="var(--sf)" stroke="var(--ac)" stroke-width="2.5"/><circle cx="' + hx(20) + '" cy="' + Y2 + '" r="5" fill="var(--ac)"/><text class="pa" x="' + hx(20) + '" y="240" text-anchor="middle">정정 Δ · 지난 카드 갱신</text></g>';
+  o += '<line x1="' + X0 + '" y1="262" x2="' + hx(24) + '" y2="262" stroke="var(--ink2)"/>';
+  [0, 6, 12, 18, 24].forEach(h => { o += '<line x1="' + hx(h) + '" y1="262" x2="' + hx(h) + '" y2="268" stroke="var(--ink2)"/><text class="pt" x="' + hx(h) + '" y="284" text-anchor="middle">' + (h ? "+" + h + "h" : "T0") + "</text>"; });
+  $("#pvSvg").innerHTML = o;
+  const CAP = ["같은 공시 한 건을 24시간 따라간 가상 시나리오입니다. 위는 일반 뉴스 앱, 아래는 MANGROO입니다.",
+    "문제 ① 너무 넓고 늦다 — 뉴스는 기사가 나와야 알 수 있습니다. 시연에서는 공시 +2h에 첫 기사가 나옵니다.",
+    "문제 ② 같은 내용 반복 — 한 사건에 비슷한 기사가 쏟아집니다. MANGROO는 1차 출처 1건으로 묶고 나머지는 그림자로 동면시킵니다.",
+    "문제 ③ 그 뒤를 모른다 — +20h에 정정이 나와도 일반 앱은 지난 카드를 고치지 않습니다. MANGROO는 Δ를 원장에 쌓고 카드를 갱신합니다."];
+  const pv = $("#pv"), setF = f => { pv.dataset.focus = f; $$(".pv-h .step").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === String(f)))); $("#pvCap").textContent = CAP[f]; };
+  $$(".pv-h .step").forEach(b => b.addEventListener("click", () => setF(+b.dataset.f)));
+  setF(0);
+})();
+
+/* ================= 03 · dot matrix ================= */
+(function () {
+  const AX = ["1차 출처 선행", "재탕 제거 · 새 사실만", "열기 전 X-Ray", "사건 원장 · 정정 갱신", "개인 열람 · 예측 누적"];
+  const LV = ["없음", "부분", "있음"], CL = ["", "p", "f"];
+  const ROWS = [
+    { n: "뉴스 · AI 요약 앱", v: [0, 1, 0, 0, 0], w: ["관심 키워드 기사 피드 — 기사가 나온 뒤에 보입니다(제안서 비교표 ①).", "요약은 하지만 같은 사건의 재탕을 묶어 새 사실만 남기지는 않습니다(비교표 ②: 요약).", "열기 전 성분표가 없습니다.", "정정 추적이 없습니다(비교표 ③: -).", "열람 기록·예측 판정 누적이 없습니다."] },
+    { n: "증권 앱 AI", v: [0, 0, 0, 1, 0], w: ["보유 종목 변동 원인 분석 — 1차 출처 선행 감시는 제안서에 명시가 없습니다.", "재탕 제거 기능은 제안서에 명시가 없습니다.", "열기 전 성분표가 없습니다.", "주가 원인 타임라인이 있어 부분 점수 — 정정 시 지난 판단 갱신은 명시가 없습니다(비교표 ③).", "열람 기록·예측 판정 누적이 없습니다."] },
+    { n: "ChatGPT · 딥리서치", v: [0, 0, 1, 0, 0], w: ["물어볼 때 한 번 조사합니다 — 상시 감시가 아닙니다(비교표 ①).", "물어볼 때마다 새로 답하므로 이미 본 내용 제거가 없습니다.", "물어보면 분석해 주지만 기사를 열기 전에 뜨는 성분표는 아닙니다(비교표 ②).", "답하고 끝나서 정정 추적이 없습니다(비교표 ③: -).", "열람 기록·예측 판정 누적이 없습니다."] },
+    { n: "MANGROO", me: 1, v: [2, 2, 2, 2, 2], w: ["공시·나라장터·정부 RSS 등 1차 출처를 상시 감시합니다(설계 목표, 구현 전).", "규칙·임베딩 병합 후 마지막 열람 이후 Δ만 보여 줍니다(01에서 가상 데이터로 시연).", "열기 전 2초 X-Ray 성분표와 새 20%만 읽기(02에서 시연).", "append-only 원장에 쌓고 정정이 오면 지난 카드를 갱신합니다(02에서 시연).", "열람 기록과 예측 판정을 저자 성적표로 누적합니다(설계 목표, 구현 전)."] }
+  ];
+  const t = $("#dm");
+  t.innerHTML = "<thead><tr><th scope='col' style='text-align:left'>서비스</th>" + AX.map(a => "<th scope='col'>" + a + "</th>").join("") + "</tr></thead><tbody>" +
+    ROWS.map((r, ri) => "<tr" + (r.me ? ' class="me"' : "") + "><th scope='row'>" + r.n + "</th>" + r.v.map((v, ci) => '<td><button class="dc" data-r="' + ri + '" data-c="' + ci + '" aria-pressed="false" aria-label="' + r.n + " · " + AX[ci] + ": " + LV[v] + '"><span class="dot ' + CL[v] + '"></span></button></td>').join("") + "</tr>").join("") + "</tbody>";
+  const cap = $("#dmCap");
+  const show = b => { const r = ROWS[+b.dataset.r], c = +b.dataset.c; $$(".dc", t).forEach(x => x.setAttribute("aria-pressed", String(x === b))); cap.innerHTML = "<b>" + r.n + " · " + AX[c] + " — " + LV[r.v[c]] + "</b><br>" + r.w[c]; };
+  t.addEventListener("click", e => { const b = e.target.closest(".dc"); if (b) show(b); });
+  t.addEventListener("focusin", e => { const b = e.target.closest(".dc"); if (b) show(b); });
+  t.addEventListener("pointerover", e => { const b = e.target.closest(".dc"); if (b) show(b); });
+})();
+
+/* ================= 04 · tech-stack inspector ================= */
+(function () {
+  const TS = [
+    { t: "Backend", k: "FastAPI · 4단 Pipeline · Actions CRON · Ruff", full: "Python FastAPI + 4단 하이브리드 Pipeline + GitHub Actions CRON + Ruff(PEP 8 Linter)",
+      why: ["FastAPI는 타입 힌트로 입력을 검증하고 비동기 I/O를 기본 제공해, 여러 1차 출처를 동시에 받으며 출처별 타임아웃을 거는 구조에 맞는다.", "4단 하이브리드 Pipeline: 규칙 정규화 → 임베딩 병합 → 변경분(Δ) 검증 → LLM. 싼 단계가 먼저 거르고 남은 것만 비싼 단계로 간다.", "GitHub Actions CRON으로 주기 수집을 돌려 상시 서버를 두지 않는다.", "Ruff로 PEP 8 규칙을 자동 점검한다."],
+      swap: "Python 표준 라이브러리 http.server — 프로덕션 비권장이라 FastAPI로 대치.",
+      sla: ["출처 1곳당 FETCH_TIMEOUT_SEC = " + FETCH_TIMEOUT_SEC + "초, 초과 시 해당 줄만 보류", "주기당 LLM 호출 상한 · 재조사 최대 2회(제안서)", "수집 주기 · 처리 시간: 미확인(측정 예정)"] },
+    { t: "Frontend", k: "SPA · SVG · Canvas 2D · PWA · Lazy loading", full: "단일 SPA(HTML · CSS 비파괴 토큰 · Vanilla JS · 인라인 SVG · Canvas 2D · PWA) + Lazy loading + Lighthouse / WCAG 2.2 AA",
+      why: ["설치·빌드 없이 파일 하나로 오프라인 시연이 되고, 외부 CDN·번들러가 없어 실패 지점이 줄어든다.", "CSS 변수 토큰으로 야간 모드를 바꾼다. 페이지 전체에 filter를 거는 방식은 쓰지 않는다.", "화면 밖 캔버스는 IntersectionObserver로 그리기를 멈추는 Lazy loading을 쓴다(이 페이지 01).", "PWA로 모바일 홈 화면에 올리는 것은 설계 목표다."],
+      swap: "프레임워크 + 번들러 + 외부 CDN 의존 구성 — 의존성 0건의 단일 파일로 대치. 필요해질 때만 도입한다.",
+      sla: ["모든 인터랙션 <" + INTERACTION_BUDGET_MS + "ms (02 하단에 실측 표시)", "글자 대비 WCAG AA ≥4.5:1 · prefers-reduced-motion 존중", "Lighthouse 점수 · WCAG 2.2 AA 전수 점검: 미확인(측정 예정)"] },
+    { t: "Database", k: "SQLite WAL·FTS5 · Canonical · Append-Only", full: "SQLite (WAL · FTS5) + Canonical 표준 스키마 + Append-Only 사건 원장 + 경량 임베딩",
+      why: ["쓰기 경로를 WAL 단일 쓰기로 고정하면 잠금 순서를 고민할 락이 둘 이상 생기지 않는다(교착 부재).", "FTS5로 전문 검색을 하고, 임베딩은 BLOB + 코사인으로 시작한다.", "Canonical 표준 스키마로 DART · 나라장터 · RSS의 서로 다른 필드를 한 모양으로 맞춘다.", "Append-only 원장이라 정정이 와도 이전 기록이 남고, 접수번호 순으로 접어 같은 상태로 수렴한다."],
+      swap: "별도 DB 서버 · 벡터 DB 서버, 도착 순서대로 덮어쓰는 UPDATE 방식 — 단일 파일 + append-only로 대치.",
+      sla: ["쓰기 단일 경로 · 락 1개", "역순 도착 정정 선형성: unittest 대상, 미확인(구현 전)", "임베딩 규모 한계 · 검색 지연: 미확인(측정 예정)"] },
+    { t: "AI", k: "Adapter · 85% 선필터 · Δ 검증 · 렌즈 ≤300tok · FadeMem", full: "모델 중립 Adapter + 규칙·임베딩 85% 선필터 + 변경분(Delta) 검증 + 교체형 렌즈 카트리지(≤300토큰) + FadeMem 차등 감쇠",
+      why: ["모델 중립 Adapter: 공급사·모델이 바뀌어도 파이프라인은 그대로다.", "규칙·임베딩이 먼저 걸러 LLM에는 남은 것만 간다. 가상 스트림에서 102/120 = 85.0%(시연 값, 실측 아님).", "변경분(Δ)만 검증해 입력 토큰을 줄인다.", "렌즈 카트리지: 직무마다 정의 하나(≤" + CARTRIDGE_BUDGET_TOK + "토큰)를 갈아 끼운다.", "FadeMem: 사건 유형별 감쇠율로 오래된 기억을 그림자로 동면시킨다(06 수식)."],
+      swap: "원문 전체를 매회 LLM에 넣는 폴링, 단일 모델 고정 — 선필터 + Δ 검증 + Adapter로 대치.",
+      sla: ["카트리지 ≤" + CARTRIDGE_BUDGET_TOK + " tok (글자 수 ÷ 1.6 추정)", "근거 부족 시 ‘보류’ · 재조사 최대 2회", "85% 선필터 비율 · 정확도: 미확인(Day 1 실측 대상)"] },
+    { t: "외부 데이터", k: "DART · 나라장터 7일 분할 조인 · 정책브리핑 RSS", full: "DART 전자공시 OpenAPI · 나라장터 API(사전규격 · 입찰 · 낙찰 7일 분할 조인) · 정책브리핑 · 공식 RSS",
+      why: ["공시·입찰·고시는 기사보다 먼저 나오는 1차 출처다.", "나라장터는 사전규격 → 입찰 → 낙찰을 공고번호로 잇고, 낙찰 조회는 7일 단위로 나눠 조인한다.", "공식 API·RSS만 써서 약관 위반과 원문 전재 위험을 피한다.", "언론 보도는 공식 RSS 범위로만 보조한다."],
+      swap: "네이버 뉴스 검색 API — 2026-09 특약 개정으로 AI 요약 · DB 축적이 금지돼 의도적으로 배제(약관 원문 대조 전, 팀 문서 요약).",
+      sla: ["출처별 " + FETCH_TIMEOUT_SEC + "초 타임아웃 · 장애 시 마지막 성공 기준 유지 + 해당 줄 보류", "나라장터 낙찰 조회는 7일 단위 분할", "일일 호출 한도 · 수신 지연 · 선행 비율: 미확인(Day 1 실측 대상)"] },
+    { t: "테스트 · 배포", k: "unittest · GitHub Pages / Cloudflare Pages · 영속 저장", full: "unittest(역순 정정 선형성 · 중복 F1 · 타임아웃) · Git/GitHub · GitHub Pages / Cloudflare Pages + 영속 저장",
+      why: ["unittest 세 묶음: 정정이 역순으로 와도 같은 상태로 수렴하는가, 같은 사건 묶기 F1, 출처 타임아웃 시 보류하는가.", "정적 호스팅은 슬립·콜드스타트가 없어 발표일에 서버가 깨어나길 기다리지 않는다.", "원장 DB는 영속 저장에 둔다."],
+      swap: "Render 무료 인스턴스 — 비영속 디스크와 슬립(팀 점검 기준) 때문에 SQLite 원장이 사라지거나 첫 응답이 늦어질 수 있어 대치.",
+      sla: ["모의 정정 10건 모두 갱신: 목표, 미확인(측정 예정)", "중복 F1 ≥ 0.80 · P@10 ≥ 0.75: 구현 전 목표, 미확인(Day 1 실측 대상)", "원장 영속성 · 배포 가용성: 미확인(측정 예정)"] },
+    { t: "거버넌스 · 레드라인", k: "원문 전재 금지 · 투자 권유 금지 · 보류 100% · 인젝션 격리", full: "원문 전재 금지(요약 + 링크만) · 공식 API/RSS 전용 · 투자 권유 금지 · 근거 부족 시 보류 100% · 외부 문서 프롬프트 인젝션 격리",
+      why: ["저작권·약관 위험을 줄이려 요약·수치·링크만 보관한다.", "사건과 변화만 알리고 매매 판단은 하지 않는다.", "1차 출처로 확인되지 않은 수치는 확정으로 쓰지 않는다.", "외부 문서 속 지시문은 데이터로만 취급하고 에이전트의 명령으로 따르지 않는다(격리)."],
+      swap: "기사 본문 스크래핑·저장, 확정형 투자 표현, 외부 문서 내용을 프롬프트에 그대로 합치는 방식 — 금지로 대치.",
+      sla: ["근거 부족 주장 100% ‘보류’ · 근거 없는 확정 0건: 목표, 미확인(측정 예정)", "레드라인 3개는 07에 상시 표시", "인젝션 격리 시험 통과율: 미확인(구현 전)"] },
+    { t: "보안 · 프라이버시", k: "조회·수정·삭제 · 최소 프로필 ≤300tok · 키 환경변수", full: "열람 기록·프로필 화면 내 조회 · 수정 · 삭제 + 최소 프로필(≤300토큰) 전송 + API 키 환경변수 격리",
+      why: ["사용자가 자기 기록을 보고 고치고 지울 수 있어야 한다.", "LLM에는 최소 프로필(≤" + CARTRIDGE_BUDGET_TOK + "토큰)만 보내 개인정보 노출면을 줄인다.", "API 키는 코드·저장소에 두지 않고 환경변수로 분리한다."],
+      swap: "프로필·열람 기록 전체 전송, 키를 소스에 포함하는 방식 — 최소 전송 + 환경변수 격리로 대치.",
+      sla: ["삭제 요청은 같은 화면에서 즉시 반영(인터랙션 <" + INTERACTION_BUDGET_MS + "ms 목표)", "저장소 내 키 0건: 점검 예정, 미확인(측정 예정)", "프로필 토큰 ≤" + CARTRIDGE_BUDGET_TOK + ": 글자 수 ÷ 1.6 추정"] }
+  ];
+  const bd = s => s.replace(/(미확인\([^)]*\))/g, '<span class="badge">$1</span>');
+  const g = $("#tsGrid"), d = $("#tsDetail");
+  g.innerHTML = TS.map((x, i) => '<button class="tsc" data-i="' + i + '" aria-pressed="false" aria-controls="tsDetail"><span class="n">' + "①②③④⑤⑥⑦⑧"[i] + '</span><h3>' + x.t + '</h3><span class="k">' + x.k + "</span></button>").join("");
+  function pick(i) {
+    const x = TS[i];
+    $$(".tsc", g).forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+    d.innerHTML = '<div class="ttl">' + "①②③④⑤⑥⑦⑧"[i] + " " + x.t + ' <span class="small" style="font-weight:400">' + x.full + "</span></div>" +
+      '<div><h4>선택 근거</h4><ul>' + x.why.map(w => "<li>" + bd(w) + "</li>").join("") + "</ul></div>" +
+      '<div class="swap"><h4>대치한 구기술</h4><p>' + x.swap + "</p></div>" +
+      '<div class="sla"><h4>SLA · 지킬 선</h4><ul>' + x.sla.map(w => "<li>" + bd(w) + "</li>").join("") + "</ul></div>";
+  }
+  g.addEventListener("click", e => { const b = e.target.closest(".tsc"); if (b) timed(() => pick(+b.dataset.i)); });
+  pick(0);
+})();
+
+/* ================= 05 · gates + gantt + roles ================= */
+(function () {
+  const GATES = [
+    { n: "① 목적이 분명한 앱", s: "처음 보는 5명 중 4명이 10초 안에 앱 목적을 설명", tgt: 80, tl: "4 / 5명", how: "측정: 5명에게 10초 노출 후 목적 설명 여부", cur: null },
+    { n: "② 새로운 것만 보여 주기", s: "같은 보도 5건 → 카드 1장 · 다른 사건 분리 · 재접속 시 이미 읽은 내용 0건", tgt: 80, tl: "5→1건 · 재노출 0", how: "측정: 평가용 라벨링 기사로 묶음 수와 재접속 재노출 건수", cur: null },
+    { n: "③ 끝까지 따라가기", s: "모의 정정 10건 모두 최신 상태로 갱신, 이전 기록 보존", tgt: 100, tl: "10 / 10건", how: "측정: 모의 정정 10건을 넣고 카드 갱신과 원장 보존 확인", cur: null },
+    { n: "④ 근거 없는 단정 금지", s: "근거 부족 주장 100% ‘보류’ · 근거 없는 확정 0건", tgt: 100, tl: "보류 100% · 확정 0", how: "측정: 근거 부족 주장 표본 중 ‘보류’로 표시된 비율", cur: null }
+  ];
+  const known = GATES.filter(x => x.cur !== null).length;
+  $("#gates").innerHTML = '<p class="gsum">4대 합격 게이트 · 실측 확인 ' + known + " / " + GATES.length + ' · <span class="badge">미확인(측정 예정) ' + (GATES.length - known) + " / " + GATES.length + "</span></p>" +
+    GATES.map(x => '<div class="gate"><div class="gname"><b>' + x.n + "</b><span>" + x.s + '</span></div><div class="gbars"><span>Target</span><span class="gtrack"><i style="width:' + x.tgt + '%"></i></span><span class="gv">' + x.tl + '</span><span>Current</span><span class="gtrack cur"><u style="left:calc(' + x.tgt + '% - 2px)"></u></span><span class="gv"><span class="badge">미확인 · 측정 예정</span></span></div><div class="gnote">' + x.how + "</div></div>").join("") +
+    '<p class="tiny">빨간 눈금은 목표선입니다. 현재 칸은 실측 전이라 비워 두며, 임의의 값으로 채우지 않습니다.</p>';
+
+  const LANES = [
+    { k: "① 가져오기", t: "관심 지도 · 출처 수집기 · 사건 묶기", hand: "넘기는 것: 사건 후보 + 출처 링크", bars: [[0, 7, "수집기 · 관심 지도 · 사건 묶기"], [7, 13, "새 것만 선별"]] },
+    { k: "② 걸러 보기", t: "X-Ray 규칙 · 중복률 · 팩트체크 연결", hand: "넘기는 것: 성분표 판정 + 보류 사유", bars: [[7, 13, "X-Ray 성분표"]] },
+    { k: "③ 따라가기", t: "사건 원장 · 정정 감지 · 검증·보류", hand: "넘기는 것: 원장 행 + 정정 Δ", bars: [[0, 7, "사건 원장 DB"], [7, 13, "정정 추적 · 검증·보류"]] },
+    { k: "화면 · 평가", t: "브리핑·카드 화면 · 합격 기준 측정", hand: "받는 것: 위 세 산출물 + 측정 로그", bars: [[0, 7, "평가용 기사 라벨링"], [7, 13, "화면 완성 · 합격 기준 측정"]] }
+  ];
+  const x0 = 150, dw = 46, ry = i => 70 + i * 46;
+  let o = '<rect x="' + x0 + '" y="8" width="' + 7 * dw + '" height="26" fill="var(--bg2)" stroke="var(--ink)"/><text class="gl" x="' + (x0 + 3.5 * dw) + '" y="26" text-anchor="middle">1주차 · 12/19–12/25</text>';
+  o += '<rect x="' + (x0 + 7 * dw) + '" y="8" width="' + 6 * dw + '" height="26" fill="var(--bg2)" stroke="var(--ink)"/><text class="gl" x="' + (x0 + 10 * dw) + '" y="26" text-anchor="middle">2주차 · 12/26–12/31 제출</text>';
+  o += '<rect x="800" y="8" width="160" height="26" fill="var(--bg2)" stroke="var(--ac)" stroke-width="2"/><text class="gl" x="880" y="26" text-anchor="middle">발표 · 1/5</text>';
+  for (let i = 0; i < 13; i++) o += '<text class="pt" x="' + (x0 + dw * (i + .5)) + '" y="52" text-anchor="middle">' + (19 + i) + "</text>";
+  o += '<text class="pt" x="774" y="52" text-anchor="middle">⋯</text>';
+  LANES.forEach((l, i) => {
+    o += '<line x1="0" y1="' + (ry(i) - 4) + '" x2="960" y2="' + (ry(i) - 4) + '" stroke="var(--line)"/><text class="gl" x="0" y="' + (ry(i) + 24) + '">' + l.k + "</text>";
+    l.bars.forEach(b => { const x = x0 + b[0] * dw + 2, w = (b[1] - b[0]) * dw - 4; o += '<g class="gb" tabindex="0" role="button" aria-pressed="false" data-lane="' + i + '" aria-label="' + l.k + ": " + b[2] + '"><rect x="' + x + '" y="' + (ry(i) + 6) + '" width="' + w + '" height="30" rx="3"/><text x="' + (x + w / 2) + '" y="' + (ry(i) + 25) + '" text-anchor="middle">' + b[2] + "</text></g>"; });
+  });
+  o += '<line x1="0" y1="' + (ry(4) - 4) + '" x2="960" y2="' + (ry(4) - 4) + '" stroke="var(--line)"/><text class="gl" x="0" y="' + (ry(4) + 24) + '">발표</text>';
+  o += '<g class="gb pr" tabindex="0" role="button" aria-pressed="false" data-lane="p" aria-label="발표 1/5: 뉴스 앱 vs MANGROO 1주 비교 시연"><rect x="802" y="' + (ry(4) + 2) + '" width="156" height="38" rx="3"/><text x="880" y="' + (ry(4) + 18) + '" text-anchor="middle">뉴스 앱 vs MANGROO</text><text x="880" y="' + (ry(4) + 32) + '" text-anchor="middle">1주 비교 시연</text></g>';
+  o += '<line x1="' + (x0 + 13 * dw) + '" y1="34" x2="' + (x0 + 13 * dw) + '" y2="' + (ry(5) - 8) + '" stroke="var(--ac)" stroke-dasharray="4 4"/><text class="anc" x="' + (x0 + 13 * dw) + '" y="' + (ry(5) + 8) + '" text-anchor="middle">◆ 12/31 제출</text>';
+  o += '<text class="anc" x="880" y="' + (ry(5) + 8) + '" text-anchor="middle">◆ 1/5 발표</text>';
+  $("#gantt").innerHTML = o;
+
+  $("#roles").innerHTML = LANES.map((l, i) => '<button class="role" data-lane="' + i + '" aria-pressed="false"><span class="k">ROLE ' + (i + 1) + "</span><b>" + l.k + "</b><span>" + l.t + '</span><span class="hand">' + l.hand + "</span></button>").join("");
+  const cap = $("#ganttCap"), P = "발표 · 1/5 — 같은 관심 분야를 뉴스 앱과 MANGROO에 나란히 놓고 1주일 결과를 비교 시연합니다.";
+  let sel = null;
+  function select(v) {
+    sel = sel === v ? null : v;
+    $$("#gantt .gb").forEach(b => { const on = sel !== null && b.dataset.lane === sel; b.classList.toggle("on", on); b.classList.toggle("dim", sel !== null && !on); b.setAttribute("aria-pressed", String(on)); });
+    $$("#roles .role").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lane === sel)));
+    cap.textContent = sel === null ? "막대를 누르면 해당 역할이 강조됩니다." : sel === "p" ? P : LANES[+sel].k + " — " + LANES[+sel].t + " · " + LANES[+sel].hand;
+  }
+  const go = e => { const b = e.target.closest("[data-lane]"); if (b) timed(() => select(b.dataset.lane)); };
+  $("#gantt").addEventListener("click", go);
+  $("#roles").addEventListener("click", go);
+  $("#gantt").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".gb")) { e.preventDefault(); go(e); } });
+})();
 </script>
 </body>
 </html>
