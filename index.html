@@ -444,6 +444,22 @@ tr.me .dot{border-color:var(--teal)}tr.me .dot.f{background:var(--teal)}
 .role .k{font:600 11px var(--mono);color:var(--teal);letter-spacing:.1em}
 .role .hand{font:11.5px/1.5 var(--mono);color:var(--ink2);border-top:1px dashed var(--line);padding-top:6px}
 .role[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 3px 0 var(--ac);background:var(--bg2)}
+.live-pill{display:inline-flex;align-items:center;gap:6px;font:600 11px/1 var(--mono);padding:5px 9px;border:1px solid var(--teal);border-radius:999px;color:var(--teal);background:var(--sf);white-space:nowrap}
+.live-pill i{width:7px;height:7px;border-radius:50%;background:var(--teal);display:inline-block}
+.live-pill[hidden]{display:none}
+.bt-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.toolin{flex:1;min-width:12em;font:12px/1.4 var(--mono);color:var(--ink);background:var(--sf);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+#traceLine,#xrayOut{margin:0 0 8px}
+.bt-bar .step{font-size:11.5px;padding:5px 9px}
+.tl button .bt{display:block;font:10px/1.3 var(--mono);color:var(--ink2);margin-top:2px}
+.vbadge{font:600 11px/1.2 var(--mono);padding:3px 8px;border:1px solid var(--teal);border-radius:999px;background:transparent;color:var(--teal);cursor:pointer;margin-left:8px;vertical-align:middle}
+.vbadge.hold{border-color:var(--ac);color:var(--ac)}
+.vbadge:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.vdet{margin:6px 0 10px;padding:8px 10px;border-left:2px solid var(--teal);background:var(--bg2);font:12px/1.55 var(--sans);color:var(--ink)}
+.vdet.hold{border-left-color:var(--ac)}
+.vdet mark{background:color-mix(in srgb,var(--teal) 18%,transparent);color:var(--ink);padding:0 3px;border-radius:2px}
+.vdet[hidden]{display:none}
+.diff.impact2{box-shadow:inset 0 0 0 2px var(--ac);background:color-mix(in srgb,var(--ac) 12%,var(--sf))}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
 </style>
@@ -464,6 +480,7 @@ tr.me .dot{border-color:var(--teal)}tr.me .dot.f{background:var(--teal)}
     <a href="#s05"><b>05</b><span>Gates</span></a>
     <a href="#s06"><b>06</b><span>Architecture</span></a>
   </nav>
+  <span class="live-pill" id="liveBadge" hidden><i aria-hidden="true"></i>LIVE · 로컬 원장 연결</span>
   <button class="tog" id="themeBtn" aria-pressed="false" title="테마 전환">운해 / 야간</button>
 </div>
 
@@ -534,7 +551,7 @@ tr.me .dot{border-color:var(--teal)}tr.me .dot.f{background:var(--teal)}
   <div class="eyebrow"><b>01</b> Vector space · Fog-walking engine</div>
   <h2>120개의 문서가 6개의 사건이 되기까지</h2>
   <div class="prose">
-    <p>가상의 하루치 스트림 120건을 2차원 임베딩 공간에 놓았다. 4개의 단계를 누르면 재탕 뉴스와 홍보 자료는 규칙과 임베딩 유사도로 걸러지고, 1차 출처 18건만 6개 사건으로 정리됩니다.</p>
+    <p>가상의 하루치 스트림 120건을 2차원 임베딩 공간에 놓았다. 공고번호·기업명 정확 일치(<code>FTS5 BM25</code>)와 문장 의미 유사도(<code>sqlite-vec</code>)를 RRF로 결합해 85% 재탕을 AI 호출 전에 먼저 거르고, 1차 출처 18건만 6개 사건으로 정리한다.</p>
   </div>
   <ol class="stages" id="stages" aria-label="3단계와 사람 확인 지점">
     <li><button data-st="1" aria-pressed="true"><b>① 가져오기</b><span>감시 · 병합</span><em class="hitl">◆ 사람 확인 · 관심 지도 승인</em></button></li>
@@ -582,7 +599,7 @@ tr.me .dot{border-color:var(--teal)}tr.me .dot.f{background:var(--teal)}
   <div class="console" id="viewTower" role="tabpanel" aria-labelledby="tabTower">
     <!-- left -->
     <section class="card pane" aria-labelledby="pL">
-      <h3 id="pL"><span>1차 출처 감시</span><button class="ghost" id="resetBtn" title="콘솔 상태 초기화">초기화</button></h3>
+      <h3 id="pL"><span>1차 출처 감시</span><span><button class="ghost" id="collectBtn" hidden title="로컬 원장 재수집">수집</button> <button class="ghost" id="resetBtn" title="콘솔 상태 초기화">초기화</button></span></h3>
       <div id="srcList"></div>
       <button class="sw" id="failSw" role="switch" aria-checked="false"><span class="k"></span><span>나라장터 장애 시뮬레이션<br><span class="small">5s 타임아웃 → 해당 줄만 보류</span></span></button>
       <div class="brief" aria-live="polite"><h4>오늘의 브리핑 <span id="briefN"></span></h4><ul id="briefList"></ul></div>
@@ -591,9 +608,21 @@ tr.me .dot{border-color:var(--teal)}tr.me .dot.f{background:var(--teal)}
     <section class="card pane" aria-labelledby="pC">
       <h3 id="pC"><span>Append-only 사건 원장</span><button class="ghost" id="nextBtn">다음 공시 도착 ▸</button></h3>
       <div class="chips" id="evChips" role="group" aria-label="사건 선택"></div>
+      <div class="bt-bar" role="group" aria-label="이중 시간 원장 시점 전환">
+        <button class="step" id="asOfBtn" aria-pressed="false">12/18 시점 보기 ⇄ 01/02 정정 후</button>
+        <span class="small mono" id="asOfNote"></span>
+      </div>
+      <p class="tiny mono" id="traceLine" hidden></p>
+      <div class="bt-bar" id="liveTools" hidden>
+        <button class="ghost" id="amendBtn" type="button">정정 공시 시뮬레이션</button>
+        <button class="ghost" id="xrayBtn" type="button">텍스트 X-Ray 즉시 검사</button>
+        <input id="xrayInput" class="toolin" type="text" placeholder="문장 또는 http(s) URL" autocomplete="off">
+      </div>
+      <p class="tiny" id="xrayOut" hidden></p>
       <div id="stale"></div>
       <ol class="tl" id="tl"></ol>
       <p class="srcline" id="srcLine"></p>
+      <div class="vdet" id="verDetail" hidden></div>
       <div class="diff" id="diff"></div>
       <table class="xr" id="xr"></table>
       <div class="miss" id="miss"></div>
@@ -753,8 +782,9 @@ tr.me .dot{border-color:var(--teal)}tr.me .dot.f{background:var(--teal)}
   <div class="eqs">
     <div class="card eq">
       <h3>선형 수렴 · 정정 역순 도착 방어</h3>
-      <pre>State(e, t) = fold(Sort_rcept_no(Ledger(e)))</pre>
-      <p>도착 순서가 아니라 접수번호 순으로 접는다. 정정이 원공시보다 먼저 도착해도 같은 상태로 수렴한다.</p>
+      <pre>State(e, t) = fold(Sort_rcept_no(Ledger(e)))
+Bi-Temporal: valid_at · invalid_at · ingested_at · superseded_by</pre>
+      <p>도착 순서가 아니라 접수번호 순으로 접고, 이중 시간 4컬럼(<code>valid_at · invalid_at · ingested_at · superseded_by</code>)으로 과거 관측 시점과 효력 시점을 분리 복원한다.</p>
     </div>
     <div class="card eq">
       <h3>차등 망각 · FadeMem + 그림자 동면</h3>
@@ -792,16 +822,22 @@ tr.me .dot{border-color:var(--teal)}tr.me .dot.f{background:var(--teal)}
 <script>
 "use strict";
 /* ---- 조작감·안정성 상수 (값마다 이유를 같은 줄에 적는다) ---- */
-const STEP_SETTLE_MS = 65;        // 버튼 누름→안착: 100ms 응답 기준 안에서 '무게감'이 느껴지는 최소값
-const RESET_UNDO_GRACE_MS = 4500; // 초기화 실수 복구: 읽고 판단하는 데 필요한 최소 시간
-const FETCH_TIMEOUT_SEC = 5;      // 출처 1곳의 지연이 브리핑 전체를 막지 않는 상한(초과 시 보류)
-const PARTICLE_TAU_MS = 140;      // 입자 감속 보간 시상수: 약 420ms에 95% 도달해 60fps에서 끊김 없이 안착
-const PULSE_MS = 900;             // 정정 링 확산 시간: 한 번 눈에 들어오고 사라지는 길이
-const TOOLTIP_HIT_PX = 12;        // 입자 호버 판정 반경: 손가락·마우스 오차를 흡수
-const AVG_DOC_TOKENS = 1200;      // 문서 1건 평균 입력 토큰(설계 가정, 실측 아님)
-const CARTRIDGE_BUDGET_TOK = 300; // 렌즈 카트리지 상한 토큰
-const IMPACT_FLASH_ONCE = true;   // 정정 강조는 세션당 1회만 — 경고 피로 방지
-const INTERACTION_BUDGET_MS = 100; // 모든 인터랙션의 체감 응답 상한 — 넘으면 화면에 초과로 표시
+const SETTLE_MS = 65;                 // 버튼 누름→안착: 100ms 응답 기준 안에서 '무게감'이 느껴지는 최소값
+const UNDO_GRACE_MS = 4500;           // 피드백·초기화 실수 복구: 읽고 판단하는 데 필요한 최소 유예 시간
+const AMENDMENT_IMPACT_FRAMES = 2;    // 정정 시점 진입 강조: 60Hz 기준 2프레임(~33ms)만 번쩍여 경고 피로 방지
+const PERCEIVED_BUDGET_MS = 100;      // 체감 즉시 응답 상한: 넘으면 화면에 초과로 표시
+const FETCH_TIMEOUT_MS = 5000;        // 로컬 API·출처 호출 상한: 5초 초과 시 중단 후 우아한 저하/롤백
+const HEALTH_TIMEOUT_MS = 1500;       // 초기 /api/health 점검 상한: 정적 호스팅 체감 지연을 막는 1.5초 절단
+const STEP_SETTLE_MS = SETTLE_MS;     // 기존 CSS 변수 호환 별칭(SETTLE_MS와 동일)
+const RESET_UNDO_GRACE_MS = UNDO_GRACE_MS; // 기존 초기화 토스트 호환 별칭(UNDO_GRACE_MS와 동일)
+const FETCH_TIMEOUT_SEC = 5;          // 출처 1곳의 지연이 브리핑 전체를 막지 않는 상한(초 단위 표기)
+const PARTICLE_TAU_MS = 140;          // 입자 감속 보간 시상수: 약 420ms에 95% 도달해 60fps에서 끊김 없이 안착
+const PULSE_MS = 900;                 // 정정 링 확산 시간: 한 번 눈에 들어오고 사라지는 길이
+const TOOLTIP_HIT_PX = 12;            // 입자 호버 판정 반경: 손가락·마우스 오차를 흡수
+const AVG_DOC_TOKENS = 1200;          // 문서 1건 평균 입력 토큰(설계 가정, 실측 아님)
+const CARTRIDGE_BUDGET_TOK = 300;     // 렌즈 카트리지 상한 토큰
+const IMPACT_FLASH_ONCE = true;       // 정정 강조는 세션당 1회만 — 경고 피로 방지
+const INTERACTION_BUDGET_MS = PERCEIVED_BUDGET_MS; // 기존 측정 라벨 호환 별칭(PERCEIVED_BUDGET_MS와 동일)
 const WEIGHT_UP = .10;            // [중요] 1회 가중치 증가: 한 번의 신호가 지도를 뒤집지 않는 크기
 const WEIGHT_DOWN = .15;          // [관심 없음] 1회 감소: 억제는 강조보다 빨리 반영해 알림 피로를 줄임
 const TRUST_DOWN = .10;           // [틀림] 1회 출처 신뢰도 감소: 출처 하나의 오류로 전체를 버리지 않는 크기
@@ -922,7 +958,7 @@ function setStep(n) {
 const STAGE_OF = [0, 1, 1, 2, 3];
 const STAGE_NOTE = ["",
   "◆ 사람 확인: 관심 지도(감시할 출처 목록)를 사람이 승인해야 수집이 시작됩니다.",
-  "병합은 규칙·임베딩이 자동 처리하고, 애매한 묶음만 ◆ 사용자 확인으로 올라옵니다.",
+  "공고번호·기업명 정확 일치(FTS5 BM25·청록 실선)와 문장 의미 유사도(sqlite-vec·황토 점선)를 RRF로 결합해 85% 재탕을 AI 호출 전에 먼저 거릅니다.",
   "② 걸러 보기: 1차 출처 18건을 6개 사건으로 선별하고 근거가 부족하면 ◆ ‘보류’로 사람에게 돌려보냅니다.",
   "③ 따라가기: 정정이 오면 지난 카드를 자동 갱신하고, 사건 종결 · ‘이 사건 그만 보기’는 ◆ 사람이 정합니다."];
 function updateStages() {
@@ -1003,7 +1039,24 @@ function draw(now) {
   ctx.fillStyle = C["--ink2"]; ctx.fillText("COMPACTION SHADOW · 그림자 동면" + (step >= 2 ? " · " + (TOTAL - PRIM_N) : ""), W * .02 + 10, sy + 15);
   /* contours */
   if (sc.cont > .01) BLOBS.forEach(b => [.05, .09, .13].forEach((r, i) => { ctx.beginPath(); ctx.ellipse(b[0] * W, b[1] * H, r * W, r * H * 1.7, 0, 0, 7); ctx.strokeStyle = rgba(C["--ink2"], (.28 - i * .07) * sc.cont); ctx.stroke(); }));
-  /* hulls + event contours */
+  /* hulls + event contours + FTS5/Vec RRF 2-path merge lines */
+  if (sc.hull > .01) {
+    PT.forEach((p, idx) => {
+      const e = EVS[p.ev], q = pos(p), cx = e.x * W, cy = e.y * H;
+      if (p.prim) {
+        ctx.setLineDash([]);
+        ctx.strokeStyle = rgba(C["--teal"], .58 * sc.hull);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(cx, cy); ctx.stroke();
+      } else if (idx % 5 === 0) {
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = rgba(C["--gold"], .60 * sc.hull);
+        ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(cx, cy); ctx.stroke();
+      }
+    });
+    ctx.setLineDash([]); ctx.lineWidth = 1;
+  }
   EVS.forEach(e => {
     const cx = e.x * W, cy = e.y * H;
     if (sc.hull > .01) { ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(cx, cy, W * .095, H * .14, 0, 0, 7); ctx.strokeStyle = rgba(C["--teal"], .6 * sc.hull); ctx.stroke(); ctx.setLineDash([]); }
@@ -1042,31 +1095,35 @@ function draw(now) {
   const hi = hover >= 0 ? hover : focusIdx;
   if (hi >= 0) { const q = pos(PT[hi]); ctx.beginPath(); ctx.arc(q[0], q[1], 10, 0, 7); ctx.strokeStyle = C["--ink"]; ctx.lineWidth = 1.5; ctx.stroke(); ctx.lineWidth = 1; }
 }
-$("#legend").innerHTML = Object.keys(SRC).map(k => '<span><i style="background:var(' + SRC[k].cv + ')"></i>' + SRC[k].label + " " + SRC[k].n + "</span>").join("");
+$("#legend").innerHTML = Object.keys(SRC).map(k => '<span><i style="background:var(' + SRC[k].cv + ')"></i>' + SRC[k].label + " " + SRC[k].n + "</span>").join("") +
+  '<span><i style="width:16px;height:2px;border-radius:0;background:var(--teal)"></i>FTS5 정확 일치(실선)</span>' +
+  '<span><i style="width:16px;height:0;border-radius:0;border-top:2px dashed var(--gold);background:none"></i>Vec 유사(점선)</span>';
 new ResizeObserver(resize).observe(cv);
 new IntersectionObserver(en => { visible = en[0].isIntersecting; if (visible) kick(); }).observe(cv);
 canvasReady = true; refreshColors(); resize(); setStep(1);
 
 /* ================= 02 · console ================= */
 const EV = [
-  { name: "고객사 A 후공정 증설", ok: "dart",
+  { name: "고객사 A 후공정 증설", ok: "dart", liveId: "dart:00126380:신규시설투자등",
+    asOfBefore: "2026-12-19T00:00:00Z", asOfAfter: "2027-01-03T00:00:00Z",
     st: [
-      { k: "보도", t: "12-03 09:12", s: "언론 보도 (2차) · 수치 출처 미표기", tag: "2차 · 보도", cor: 0 },
-      { k: "IR", t: "12-03 15:40", s: "기업 IR 자료 (비공식 1차)", tag: "IR · 비공식", cor: 0 },
-      { k: "DART 확정", t: "12-04 16:31", s: "DART · rcept 20261204000123", tag: "1차 · DART", cor: 0 },
-      { k: "정정 공시", t: "12-09 11:05", s: "DART · rcept 20261209000456 (정정)", tag: "1차 · DART 정정", cor: 1 }],
+      { k: "보도", t: "12-03 09:12", valid_at: "12-03 09:12", ingested_at: "12-03 09:14", s: "언론 보도 (2차) · 수치 출처 미표기", tag: "2차 · 보도", cor: 0, verdict: "UNVERIFIABLE", hops: 2, quote: "" },
+      { k: "IR", t: "12-03 15:40", valid_at: "12-03 15:40", ingested_at: "12-03 15:42", s: "기업 IR 자료 (비공식 1차)", tag: "IR · 비공식", cor: 0, verdict: "UNVERIFIABLE", hops: 2, quote: "" },
+      { k: "DART 확정", t: "12-18 08:15", valid_at: "12-18 08:15", ingested_at: "12-18 08:20", s: "DART · rcept 20261218000105", tag: "1차 · DART", cor: 0, verdict: "VERIFIED", hops: 1, quote: "평택 후공정 패키지 라인 증설 2,400억 원 · 완료 2027-06-30" },
+      { k: "정정 공시", t: "01-02 11:05", valid_at: "12-18 09:00", ingested_at: "01-02 11:08", s: "DART · rcept 20270102000456 (정정)", tag: "1차 · DART 정정", cor: 1, verdict: "VERIFIED", hops: 1, quote: "투자금액 2,400억 원 → 1,860억 원 정정 · 이사회 승인 후 확정" }],
     amt: ["미표기", "2,400억", "2,400억", "1,860억"],
     due: ["미표기", "2027 상반기", "2027-06-30", "2027-12-31"],
     lim: ["—", "—", "해당 없음(민간 설비투자)", "해당 없음(민간 설비투자)"],
     cnd: ["—", "—", "공시에 기재 없음", "이사회 승인 후 확정 (신규)"],
     miss: ["금액·기한·근거 문서가 모두 없음 — 1차 출처 확인 전까지 ‘보류’.", "IR 자료는 공시가 아님 — 금액이 법적 확정치인지 확인할 수 없음.", "발주 일정·공급사 선정 방식이 공시에 기재되지 않음.", "정정 후에도 발주 일정은 미기재 — 이사회 승인 시점이 새 선행 지표."],
     diff: [["금액", "2,400억", "1,860억", "−22.5%"], ["완료", "2027-06-30", "2027-12-31", "+6개월"], ["조건", "없음", "이사회 승인 후 확정", "신규"]] },
-  { name: "나라장터 반도체 장비 사전규격", ok: "g2b",
+  { name: "나라장터 반도체 장비 사전규격", ok: "g2b", liveId: "koneps:20261215001-00",
+    asOfBefore: "2026-12-19T00:00:00Z", asOfAfter: "2027-01-03T00:00:00Z",
     st: [
-      { k: "보도", t: "12-08 08:40", s: "언론 보도 (2차) · 문서번호 없음", tag: "2차 · 보도", cor: 0 },
-      { k: "사전규격", t: "12-08 14:20", s: "나라장터 · 사전규격 R26BK0001", tag: "1차 · 사전규격", cor: 0 },
-      { k: "입찰공고", t: "12-12 10:00", s: "나라장터 · 공고 20261212-001", tag: "1차 · 입찰공고", cor: 0 },
-      { k: "정정공고", t: "12-15 17:30", s: "나라장터 · 공고 20261212-001-01 (정정)", tag: "1차 · 정정공고", cor: 1 }],
+      { k: "보도", t: "12-08 08:40", valid_at: "12-08 08:40", ingested_at: "12-08 08:43", s: "언론 보도 (2차) · 문서번호 없음", tag: "2차 · 보도", cor: 0, verdict: "UNVERIFIABLE", hops: 2, quote: "" },
+      { k: "사전규격", t: "12-15 14:20", valid_at: "12-15 14:20", ingested_at: "12-15 14:22", s: "나라장터 · 사전규격 R26BK0001", tag: "1차 · 사전규격", cor: 0, verdict: "UNVERIFIABLE", hops: 1, quote: "" },
+      { k: "입찰공고", t: "12-18 10:00", valid_at: "12-18 10:00", ingested_at: "12-18 10:03", s: "나라장터 · 공고 20261215001-00", tag: "1차 · 입찰공고", cor: 0, verdict: "VERIFIED", hops: 1, quote: "입찰공고 20261215001-00 · 배정예산 18.0억 · 직접생산확인 필수" },
+      { k: "정정공고", t: "01-02 17:30", valid_at: "12-18 10:30", ingested_at: "01-02 17:32", s: "나라장터 · 공고 20261215001-01 (정정)", tag: "1차 · 정정공고", cor: 1, verdict: "VERIFIED", hops: 1, quote: "정정공고 16.5억 · 입찰마감 12-26 · 참가 제한 없음(일반경쟁)" }],
     amt: ["미표기", "18.0억", "18.0억", "16.5억"],
     due: ["미표기", "의견접수 12-14", "입찰마감 12-19", "입찰마감 12-26"],
     lim: ["—", "중소기업자간 경쟁(예정)", "중소기업자간 경쟁", "제한 없음 (일반경쟁)"],
@@ -1106,8 +1163,154 @@ const SOURCES = [
   { id: "pol", n: "정책브리핑 RSS", d: "마지막 수신 12-09 14:30 · 신규 1", line: "소재 수출 관리 고시 개정안 입법예고" },
   { id: "ind", n: "업계 공식 RSS", d: "마지막 수신 12-09 15:10 · 신규 4", line: "공정 장비 표준 개정 초안 공개" }
 ];
+const LENS_IDS = ["semi_sales", "battery_job", "risk_auditor", "bio_research"];
 const S = { ev: 0, st: 0, lens: 0, fail: "off" };
-let failTimer = 0, flashDone = false, undoFn = null, undoTimer = 0;
+let failTimer = 0, flashDone = false, undoFn = null, undoTimer = 0, verOpen = false, asOfLabel = "";
+let requestSeq = 0, latestAsOfSeq = 0, latestBriefSeq = 0, latestFbSeq = 0, latestTraceSeq = 0, latestAmendSeq = 0, latestXraySeq = 0;
+let shownTraceKey = "", simNote = "";
+const MODE = { kind: "golden" };
+const SNAP = { traces: {} };
+
+/* ---- 듀얼 모드 API 브리지 (로컬 mangroo-app 실서버 ↔ GitHub Pages 골든 스냅샷 우아한 저하) ---- */
+const API_PARAM = new URLSearchParams(location.search).get("api");
+const API_BASE = API_PARAM ? API_PARAM.replace(/\/$/, "") : (location.protocol.startsWith("http") ? "" : null);
+const LIVE = { on: false, events: [], eventIds: [], lastAsOf: null, lastCollect: null };
+
+function apiUrl(path) { return (API_BASE || "") + path; }
+async function apiGet(path, timeoutMs) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(apiUrl(path), { method: "GET", headers: { Accept: "application/json" }, signal: ctrl.signal });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } finally { clearTimeout(timer); }
+}
+async function apiPost(path, payload, timeoutMs) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(apiUrl(path), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(payload || {}),
+      signal: ctrl.signal
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } finally { clearTimeout(timer); }
+}
+function triggerImpactFrames(el) {
+  if (!el || reduced) return;
+  el.classList.add("impact2");
+  let left = AMENDMENT_IMPACT_FRAMES;
+  const stepFrame = () => { if (--left <= 0) el.classList.remove("impact2"); else requestAnimationFrame(stepFrame); };
+  requestAnimationFrame(stepFrame);
+}
+async function syncLiveBriefing() {
+  if (!LIVE.on) return;
+  const seq = ++requestSeq;
+  latestBriefSeq = seq;
+  try {
+    const data = await apiGet("/api/briefing?lens=" + encodeURIComponent(LENS_IDS[S.lens] || "semi_sales") + "&limit=10", FETCH_TIMEOUT_MS);
+    if (seq < latestBriefSeq) return;
+    if (Array.isArray(data.items) && data.items.length) {
+      LIVE.events = data.items;
+      LIVE.eventIds = data.items.map(x => x.event_id);
+      const primary = data.items.find(x => x.source === "dart") || data.items[0];
+      if (primary && primary.event_id) EV[0].liveId = primary.event_id;
+      const g2b = data.items.find(x => x.source === "koneps");
+      if (g2b && g2b.event_id) EV[1].liveId = g2b.event_id;
+      render();
+    }
+  } catch (e) {}
+}
+function setBadge(text) {
+  const el = $("#liveBadge");
+  el.hidden = false;
+  el.innerHTML = '<i aria-hidden="true"></i>' + text;
+}
+function showLiveTools(on) { $("#liveTools").hidden = !on; }
+function paintTrace(row) {
+  if (!row) { $("#traceLine").hidden = true; return; }
+  const quote = row.deeptrace_quote ? "“" + String(row.deeptrace_quote).slice(0, 42) + "”" : "인용 없음";
+  $("#traceLine").hidden = false;
+  $("#traceLine").textContent = "트레이스 · RRF " + Number(row.rrf_score || 0).toFixed(4)
+    + " · FTS " + (row.fts_match ? "일치" : "없음")
+    + " · vec " + Number(row.vec_score || 0).toFixed(3)
+    + " · FIRE " + (row.fire_hops || 0) + "회 · " + quote
+    + " · cache " + (row.cache_hit ? "hit" : "miss")
+    + " · " + (row.elapsed_ms || 0) + "ms";
+}
+function maybeTrace() {
+  const id = (EV[S.ev] && EV[S.ev].liveId) || "";
+  if (!id || MODE.kind === "golden") { $("#traceLine").hidden = true; shownTraceKey = ""; return; }
+  const key = MODE.kind + ":" + id;
+  if (key === shownTraceKey) return;
+  shownTraceKey = key;
+  if (MODE.kind === "snapshot") { paintTrace(SNAP.traces[id] || null); return; }
+  const seq = ++requestSeq;
+  latestTraceSeq = seq;
+  apiGet("/api/trace/" + encodeURIComponent(id), FETCH_TIMEOUT_MS).then(row => {
+    if (seq < latestTraceSeq) return;
+    paintTrace(row);
+  }).catch(() => { if (seq === latestTraceSeq) $("#traceLine").hidden = true; });
+}
+function applySnapshot(snap) {
+  SNAP.traces = snap.traces || {};
+  const items = (snap.briefing && snap.briefing.items) || [];
+  if (items[0] && items[0].event_id) EV[0].liveId = items[0].event_id;
+  const g2b = items.find(x => x.source === "koneps");
+  if (g2b && g2b.event_id) EV[1].liveId = g2b.event_id;
+  shownTraceKey = "";
+}
+async function loadSnapshot() {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch("./assets/live_snapshot.json", { headers: { Accept: "application/json" }, signal: ctrl.signal });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } finally { clearTimeout(timer); }
+}
+async function probeHealth() {
+  if (API_BASE !== null) {
+    try {
+      const h = await apiGet("/api/health", HEALTH_TIMEOUT_MS);
+      if (h && h.status === "ok") {
+        MODE.kind = "live";
+        LIVE.on = true;
+        setBadge("LIVE · 로컬 원장 연결");
+        showLiveTools(true);
+        $("#collectBtn").hidden = false;
+        if (!h.event_count) {
+          try { await apiPost("/api/collect", { offline: true }, FETCH_TIMEOUT_MS); } catch (e) {}
+        }
+        await syncLiveBriefing();
+        shownTraceKey = "";
+        maybeTrace();
+        return;
+      }
+    } catch (e) {}
+  }
+  try {
+    const snap = await loadSnapshot();
+    const items = snap && snap.briefing && snap.briefing.items;
+    if (Array.isArray(items) && items.length) {
+      MODE.kind = "snapshot";
+      LIVE.on = false;
+      applySnapshot(snap);
+      setBadge("SNAPSHOT · 공개 스냅샷");
+      showLiveTools(false);
+      render();
+      return;
+    }
+  } catch (e) {}
+  MODE.kind = "golden";
+  LIVE.on = false;
+  setBadge("예시 · 내장 골든");
+  showLiveTools(false);
+}
 
 /* ---- 02+ · X-Ray 80/20 · 피드백 가중치 · 모바일 프리뷰 (모두 로컬 상태, 네트워크 0건) ---- */
 const FACTS = [
@@ -1281,13 +1484,38 @@ $("#wRows").addEventListener("input", e => {
 });
 const TOPIC_OF = [0, 1];
 function applyFb(kind) {
-  const snap = JSON.parse(JSON.stringify(Wt)), prevChg = lastChg, ti = TOPIC_OF[S.ev], si = S.st <= 1 ? 0 : 1;
+  const prevState = { wt: JSON.parse(JSON.stringify(Wt)), chg: lastChg, len: fbLog.length };
+  const ti = TOPIC_OF[S.ev], si = S.st <= 1 ? 0 : 1;
+  const apiAction = kind === "imp" ? "important" : kind === "no" ? "mute" : "dismiss";
+  const seq = ++requestSeq;
+  latestFbSeq = seq;
+  const clientSeq = "ui-" + seq;
   let desc;
   if (kind === "imp") { const b = Wt.t[ti]; Wt.t[ti] = clamp(b + WEIGHT_UP, 0, 1); lastChg = { kind: "t", i: ti, d: Wt.t[ti] - b }; desc = "중요 → " + TOPICS[ti]; }
   else if (kind === "no") { const b = Wt.t[ti]; Wt.t[ti] = clamp(b - WEIGHT_DOWN, 0, 1); lastChg = { kind: "t", i: ti, d: Wt.t[ti] - b }; desc = "관심 없음 → " + TOPICS[ti]; }
   else { const b = Wt.s[si]; Wt.s[si] = clamp(b - TRUST_DOWN, 0, 1); lastChg = { kind: "s", i: si, d: Wt.s[si] - b }; desc = "틀림 → " + TRUSTS[si]; }
-  fbLog.push(desc); renderFb();
-  toast("[" + FB_NAME[kind] + "] 반영했습니다", () => { Wt = snap; lastChg = prevChg; fbLog.pop(); renderFb(); });
+  fbLog.push(desc + (LIVE.on ? " (" + clientSeq + ")" : ""));
+  const rollback = () => { Wt = JSON.parse(JSON.stringify(prevState.wt)); lastChg = prevState.chg; fbLog.length = prevState.len; renderFb(); };
+  renderFb();
+  toast("[" + FB_NAME[kind] + "] 반영했습니다", () => {
+    rollback();
+    if (LIVE.on) {
+      apiPost("/api/feedback", { event_id: EV[S.ev].liveId, lens_id: LENS_IDS[S.lens], action: "revert", client_seq: "ui-revert-" + (++requestSeq) }, FETCH_TIMEOUT_MS).catch(() => {});
+    }
+  });
+  if (LIVE.on) {
+    apiPost("/api/feedback", { event_id: EV[S.ev].liveId, lens_id: LENS_IDS[S.lens], action: apiAction, client_seq: clientSeq }, FETCH_TIMEOUT_MS)
+      .then(res => {
+        if (seq < latestFbSeq) return;
+        const ps = res && res.previous_state ? " (prev " + Number(res.previous_state.weight_delta || 0).toFixed(2) + ")" : "";
+        $("#fbState").textContent = "피드백 " + fbLog.length + "건 · LIVE 저장됨 " + clientSeq + ps + " · " + (UNDO_GRACE_MS / 1000) + "초 되돌리기 가능";
+      })
+      .catch(err => {
+        if (seq < latestFbSeq) return;
+        rollback();
+        toast("피드백 저장 실패 — 이전 상태로 롤백했습니다 (" + (err && err.name === "AbortError" ? "5s 타임아웃" : (err.message || "연결 오류")) + ")", null);
+      });
+  }
 }
 $$(".fb .step").forEach(b => b.addEventListener("click", () => timed(() => applyFb(b.dataset.f))));
 $("#xrSw").addEventListener("click", () => timed(() => { xrOn = !xrOn; renderXray(); renderMap(); }));
@@ -1321,12 +1549,24 @@ function render() {
   /* ledger */
   $("#evChips").innerHTML = EV.map((x, i) => '<button class="evchip" data-i="' + i + '" aria-pressed="' + (i === S.ev) + '">' + x.name + "</button>").join("");
   $("#stale").innerHTML = g2bDown ? '<div class="stale" role="alert">나라장터 응답 없음(' + FETCH_TIMEOUT_SEC + 's) — 이 사건은 마지막 성공 수신 기준입니다. 새 공고 반영은 보류됩니다.</div>' : "";
-  $("#tl").innerHTML = e.st.map((x, i) => '<li><button data-i="' + i + '" class="' + (i < S.st ? "done" : i === S.st ? "cur" : "fut") + (x.cor ? " cor" : "") + '" aria-current="' + (i === S.st) + '"><span class="k">' + x.k + '</span><span class="t">' + x.t + "</span></button></li>").join("");
-  $("#srcLine").textContent = "근거 · " + st.s;
+  $("#tl").innerHTML = e.st.map((x, i) => '<li><button data-i="' + i + '" class="' + (i < S.st ? "done" : i === S.st ? "cur" : "fut") + (x.cor ? " cor" : "") + '" aria-current="' + (i === S.st) + '"><span class="k">' + x.k + '</span><span class="t">' + x.t + '</span><span class="bt">v ' + x.valid_at.slice(0, 5) + ' · i ' + x.ingested_at.slice(0, 5) + "</span></button></li>").join("");
+  const isPost = S.st === 3;
+  $("#asOfBtn").setAttribute("aria-pressed", String(isPost));
+  $("#asOfBtn").textContent = isPost ? "01/02 정정 후 보는 중 ⇄ 12/18 시점으로" : "12/18 시점 보기 ⇄ 01/02 정정 후";
+  $("#asOfNote").textContent = asOfLabel || ("valid_at " + st.valid_at + " / ingested_at " + st.ingested_at);
+  const verified = st.verdict === "VERIFIED";
+  $("#srcLine").innerHTML = "근거 · " + st.s + ' <button class="vbadge' + (verified ? "" : " hold") + '" id="verBadge" aria-expanded="' + String(verOpen) + '">' + (verified ? "발표 사실" : "보류") + " · FIRE/DeepTRACE " + (verOpen ? "▴" : "▾") + "</button>";
+  const vd = $("#verDetail");
+  vd.className = "vdet" + (verified ? "" : " hold");
+  vd.hidden = !verOpen;
+  vd.innerHTML = verified
+    ? "<b>FIRE 재조사 " + st.hops + "/2회</b> · <b>DeepTRACE 원문 일치</b> — <mark>“" + st.quote + "”</mark>"
+    : "<b>FIRE 재조사 " + st.hops + "/2회</b> · <b>DeepTRACE 원문 미일치 → 보류</b> — 1차 원문에 일치하는 확정 인용구가 없어 자동 보류 처리합니다.";
   const dEl = $("#diff"), showD = S.st === 3;
   dEl.className = "diff";
-  dEl.innerHTML = showD ? e.diff.map(r => '<div class="r"><b>' + r[0] + "</b><span><del>" + r[1] + "</del> → <ins>" + r[2] + "</ins></span><em>" + r[3] + "</em></div>").join("") : '<span class="none">정정 없음 — 마지막 열람 기준 Δ 0건</span>';
-  if (showD && (!IMPACT_FLASH_ONCE || !flashDone) && !reduced) { flashDone = true; void dEl.offsetWidth; dEl.classList.add("flash"); }
+  if (simNote) dEl.innerHTML = simNote;
+  else dEl.innerHTML = showD ? e.diff.map(r => '<div class="r"><b>' + r[0] + "</b><span><del>" + r[1] + "</del> → <ins>" + r[2] + "</ins></span><em>" + r[3] + "</em></div>").join("") : '<span class="none">정정 없음 — 마지막 열람 기준 Δ 0건</span>';
+  if (showD && (!IMPACT_FLASH_ONCE || !flashDone) && !reduced) { flashDone = true; void dEl.offsetWidth; dEl.classList.add("flash"); triggerImpactFrames(dEl); }
   const row = (h, a) => "<tr><th>" + h + '</th><td class="v' + (S.st > 0 && a[S.st] !== a[S.st - 1] && S.st === 3 ? " chg" : "") + '">' + a[S.st] + "</td></tr>";
   $("#xr").innerHTML = "<caption>X-Ray · 영양성분표</caption>" + row("금액", e.amt) + row("기한", e.due) + row("참가제한", e.lim) + row("조건", e.cnd) + '<tr><th>근거</th><td class="v" style="font-weight:500">' + st.tag + "</td></tr>";
   $("#miss").innerHTML = "<b>빠뜨린 것 · 누락 경고</b>" + e.miss[S.st];
@@ -1341,6 +1581,7 @@ function render() {
   $("#cartTok").textContent = "카트리지 ≈ " + tok + " / " + CARTRIDGE_BUDGET_TOK + " tok (추정: 글자 수 ÷ 1.6)";
   $("#cartMeter").style.width = Math.min(100, tok / CARTRIDGE_BUDGET_TOK * 100) + "%";
   renderXray(); renderFb();
+  maybeTrace();
 }
 function timed(fn) {
   const t0 = performance.now(); fn(); const ms = performance.now() - t0;
@@ -1348,22 +1589,106 @@ function timed(fn) {
   $("#lensMs").textContent = "마지막 조작 스크립트 처리 " + ms.toFixed(1) + " ms (목표 <" + INTERACTION_BUDGET_MS + "ms" + (ok ? " · 예산 내)" : " · 초과)");
   const g = $("#gateMs"); if (g) g.textContent = "마지막 조작 처리 " + ms.toFixed(1) + " ms · " + (ok ? "0.1초 예산 내" : "예산 초과");
 }
-$("#evChips").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) timed(() => { S.ev = +b.dataset.i; S.st = 0; render(); }); });
-$("#tl").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; const i = +b.dataset.i; const g2bDown = S.fail !== "off" && EV[S.ev].ok === "g2b"; if (g2bDown && i > S.st) return; timed(() => { S.st = i; render(); }); });
-$("#lenses").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) timed(() => { S.lens = +b.dataset.i; render(); }); });
-$("#nextBtn").addEventListener("click", () => timed(() => { if (S.st < 3) S.st++; render(); }));
+$("#evChips").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) timed(() => { S.ev = +b.dataset.i; S.st = 0; verOpen = false; asOfLabel = ""; simNote = ""; shownTraceKey = ""; render(); }); });
+$("#tl").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; const i = +b.dataset.i; const g2bDown = S.fail !== "off" && EV[S.ev].ok === "g2b"; if (g2bDown && i > S.st) return; timed(() => { S.st = i; asOfLabel = ""; render(); }); });
+$("#srcLine").addEventListener("click", ev => { const b = ev.target.closest("#verBadge"); if (b) timed(() => { verOpen = !verOpen; render(); }); });
+$("#asOfBtn").addEventListener("click", () => timed(() => {
+  const nextSt = S.st === 3 ? 2 : 3;
+  S.st = nextSt;
+  const ev = EV[S.ev], targetIso = nextSt === 3 ? ev.asOfAfter : ev.asOfBefore;
+  asOfLabel = (LIVE.on ? "LIVE as_of=" : "as_of=") + targetIso.slice(0, 10);
+  render();
+  if (LIVE.on) {
+    const seq = ++requestSeq;
+    latestAsOfSeq = seq;
+    apiGet("/api/events/" + encodeURIComponent(ev.liveId) + "?as_of=" + encodeURIComponent(targetIso), FETCH_TIMEOUT_MS)
+      .catch(() => apiGet("/api/events/" + encodeURIComponent(ev.liveId) + "?valid_as_of=" + encodeURIComponent(targetIso), FETCH_TIMEOUT_MS))
+      .then(res => {
+        if (seq < latestAsOfSeq) return;
+        const snap = res && res.snapshot;
+        if (snap) {
+          LIVE.lastAsOf = snap;
+          asOfLabel = "LIVE · v " + String(snap.valid_at || "").slice(5, 10) + " / i " + String(snap.ingested_at || "").slice(5, 10) + " · seq " + String(snap.event_seq || "").slice(-6);
+          $("#asOfNote").textContent = asOfLabel;
+        }
+      })
+      .catch(() => {});
+  }
+}));
+$("#lenses").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) timed(() => { S.lens = +b.dataset.i; render(); if (LIVE.on) syncLiveBriefing(); }); });
+$("#nextBtn").addEventListener("click", () => timed(() => { if (S.st < 3) S.st++; asOfLabel = ""; render(); }));
+$("#amendBtn").addEventListener("click", () => {
+  if (MODE.kind !== "live") return;
+  const seq = ++requestSeq;
+  latestAmendSeq = seq;
+  const order = S.amendOrder === "forward" ? "reverse" : "forward";
+  S.amendOrder = order;
+  $("#amendBtn").disabled = true;
+  apiPost("/api/simulate/amendment", { event_id: EV[S.ev].liveId, order: order }, FETCH_TIMEOUT_MS)
+    .then(res => {
+      if (seq < latestAmendSeq) return;
+      const lines = (res.diff && res.diff.lines) || [];
+      simNote = lines.length
+        ? lines.map(r => '<div class="r"><b>' + (r.op || "정정") + "</b><span>" + (r.summary || "") + "</span></div>").join("")
+        : '<span class="none">정정 diff 없음</span>';
+      const after = res.after || {};
+      asOfLabel = "SIM " + order + " · seq " + String(after.event_seq || "").slice(-6);
+      render();
+      toast("정정 공시를 원장에 넣었습니다 (" + order + ")", null);
+    })
+    .catch(err => toast("정정 시뮬 실패 — 원장 유지 (" + (err.message || "거부") + ")", null))
+    .finally(() => { $("#amendBtn").disabled = false; });
+});
+$("#xrayBtn").addEventListener("click", () => {
+  if (MODE.kind !== "live") return;
+  const raw = ($("#xrayInput").value || "").trim();
+  if (!raw) { toast("검사할 문장 또는 URL을 먼저 적으세요", null); return; }
+  const seq = ++requestSeq;
+  latestXraySeq = seq;
+  const payload = /^https?:\/\//i.test(raw) ? { url: raw } : { text: raw };
+  $("#xrayBtn").disabled = true;
+  apiPost("/api/xray", payload, FETCH_TIMEOUT_MS)
+    .then(res => {
+      if (seq < latestXraySeq) return;
+      const news = (res.new_sentences || []).slice(0, 2).join(" / ");
+      const warn = (res.warnings || [])[0] || "필수 항목 경고 없음";
+      $("#xrayOut").hidden = false;
+      $("#xrayOut").textContent = "중복 " + res.duplicate_pct + "% · " + res.verdict + " · " + warn + (news ? " · 새 문장: " + news : "");
+    })
+    .catch(err => toast("X-Ray 실패 — " + (err.message || "타임아웃"), null))
+    .finally(() => { $("#xrayBtn").disabled = false; });
+});
+$("#collectBtn").addEventListener("click", () => {
+  if (!LIVE.on) return;
+  const seq = ++requestSeq;
+  $("#collectBtn").disabled = true;
+  apiPost("/api/collect", { offline: true }, FETCH_TIMEOUT_MS)
+    .then(res => {
+      if (seq < latestBriefSeq) return;
+      LIVE.lastCollect = res;
+      toast("로컬 원장 수집 완료 (" + (res.active_events || 0) + "사건)", null);
+      return syncLiveBriefing();
+    })
+    .catch(err => toast("수집 실패 — 기존 스냅샷 유지 (" + (err.message || "타임아웃") + ")", null))
+    .finally(() => { $("#collectBtn").disabled = false; });
+});
 $("#failSw").addEventListener("click", () => {
   clearTimeout(failTimer);
-  if (S.fail === "off") { S.fail = "wait"; failTimer = setTimeout(() => { S.fail = "down"; render(); }, FETCH_TIMEOUT_SEC * 1000); } else S.fail = "off";
+  if (S.fail === "off") { S.fail = "wait"; failTimer = setTimeout(() => { S.fail = "down"; render(); }, FETCH_TIMEOUT_MS); } else S.fail = "off";
   render();
 });
-function toast(msg, undo) { $("#toastMsg").textContent = msg; undoFn = undo; $("#toast").hidden = false; clearTimeout(undoTimer); undoTimer = setTimeout(() => { $("#toast").hidden = true; undoFn = null; }, RESET_UNDO_GRACE_MS); }
+function toast(msg, undo) {
+  $("#toastMsg").textContent = msg; undoFn = undo;
+  $("#undoBtn").hidden = !undo;
+  $("#toast").hidden = false; clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => { $("#toast").hidden = true; undoFn = null; }, UNDO_GRACE_MS);
+}
 $("#resetBtn").addEventListener("click", () => {
   const snap = Object.assign({}, S); clearTimeout(failTimer);
-  Object.assign(S, { ev: 0, st: 0, lens: 0, fail: "off" }); render();
+  Object.assign(S, { ev: 0, st: 0, lens: 0, fail: "off" }); verOpen = false; asOfLabel = ""; render();
   toast("콘솔을 초기화했습니다", () => {
     Object.assign(S, snap);
-    if (S.fail === "wait") failTimer = setTimeout(() => { S.fail = "down"; render(); }, FETCH_TIMEOUT_SEC * 1000);
+    if (S.fail === "wait") failTimer = setTimeout(() => { S.fail = "down"; render(); }, FETCH_TIMEOUT_MS);
     render();
   });
 });
@@ -1373,6 +1698,7 @@ $("#undoBtn").addEventListener("click", () => {
 });
 buildMap(); mapReady = true;
 render();
+probeHealth();
 
 /* ================= 03 · architecture svg ================= */
 const NODES = [
@@ -1549,12 +1875,12 @@ const NODES = [
       why: ["설치·빌드 없이 파일 하나로 오프라인 시연이 되고, 외부 CDN·번들러가 없어 실패 지점이 줄어든다.", "CSS 변수 토큰으로 야간 모드를 바꾼다. 페이지 전체에 filter를 거는 방식은 쓰지 않는다.", "화면 밖 캔버스는 IntersectionObserver로 그리기를 멈추는 Lazy loading을 쓴다(이 페이지 01).", "PWA로 모바일 홈 화면에 올리는 것은 설계 목표다."],
       swap: "프레임워크 + 번들러 + 외부 CDN 의존 구성 — 의존성 0건의 단일 파일로 대치. 필요해질 때만 도입한다.",
       sla: ["모든 인터랙션 <" + INTERACTION_BUDGET_MS + "ms (02 하단에 실측 표시)", "글자 대비 WCAG AA ≥4.5:1 · prefers-reduced-motion 존중", "Lighthouse 점수 · WCAG 2.2 AA 전수 점검: 미확인(측정 예정)"] },
-    { t: "Database", k: "SQLite WAL·FTS5 · Canonical · Append-Only", full: "SQLite (WAL · FTS5) + Canonical 표준 스키마 + Append-Only 사건 원장 + 경량 임베딩",
-      why: ["쓰기 경로를 WAL 단일 쓰기로 고정하면 잠금 순서를 고민할 락이 둘 이상 생기지 않는다(교착 부재).", "FTS5로 전문 검색을 하고, 임베딩은 BLOB + 코사인으로 시작한다.", "Canonical 표준 스키마로 DART · 나라장터 · RSS의 서로 다른 필드를 한 모양으로 맞춘다.", "Append-only 원장이라 정정이 와도 이전 기록이 남고, 접수번호 순으로 접어 같은 상태로 수렴한다."],
+    { t: "Database", k: "SQLite WAL · FTS5+sqlite-vec RRF · Bi-Temporal", full: "SQLite (WAL · FTS5 + sqlite-vec RRF) + Bi-Temporal 4컬럼(valid_at·invalid_at·ingested_at·superseded_by) + Append-Only 사건 원장",
+      why: ["쓰기 경로를 WAL 단일 쓰기로 고정하면 잠금 순서를 고민할 락이 둘 이상 생기지 않는다(교착 부재).", "FTS5(BM25 정확 일치) + sqlite-vec(의미 유사도) RRF 하이브리드로 85% 재탕을 선필터하고, Bi-Temporal 4컬럼으로 과거 관측·효력 시점을 복원한다.", "Canonical 표준 스키마로 DART · 나라장터 · RSS의 서로 다른 필드를 한 모양으로 맞춘다.", "Append-only 원장이라 정정이 와도 이전 기록이 남고, 접수번호 순으로 접어 같은 상태로 수렴한다."],
       swap: "별도 DB 서버 · 벡터 DB 서버, 도착 순서대로 덮어쓰는 UPDATE 방식 — 단일 파일 + append-only로 대치.",
       sla: ["쓰기 단일 경로 · 락 1개", "역순 도착 정정 선형성: unittest 대상, 미확인(구현 전)", "임베딩 규모 한계 · 검색 지연: 미확인(측정 예정)"] },
-    { t: "AI", k: "Adapter · 85% 선필터 · Δ 검증 · 렌즈 ≤300tok · FadeMem", full: "모델 중립 Adapter + 규칙·임베딩 85% 선필터 + 변경분(Delta) 검증 + 교체형 렌즈 카트리지(≤300토큰) + FadeMem 차등 감쇠",
-      why: ["모델 중립 Adapter: 공급사·모델이 바뀌어도 파이프라인은 그대로다.", "규칙·임베딩이 먼저 걸러 LLM에는 남은 것만 간다. 가상 스트림에서 102/120 = 85.0%(시연 값, 실측 아님).", "변경분(Δ)만 검증해 입력 토큰을 줄인다.", "렌즈 카트리지: 직무마다 정의 하나(≤" + CARTRIDGE_BUDGET_TOK + "토큰)를 갈아 끼운다.", "FadeMem: 사건 유형별 감쇠율로 오래된 기억을 그림자로 동면시킨다(06 수식)."],
+    { t: "AI", k: "Adapter · FIRE ≤2회 · DeepTRACE · PersonaMem ≤300tok", full: "모델 중립 Adapter + FIRE ≤2회 · DeepTRACE 인용 되확인 · PersonaMem ≤300토큰 + 85% 선필터 · FadeMem 차등 감쇠",
+      why: ["모델 중립 Adapter: 공급사·모델이 바뀌어도 파이프라인은 그대로다.", "FIRE ≤2회 재조사 · DeepTRACE 원문 인용 되확인으로 근거 없는 확정을 차단하고, PersonaMem ≤300토큰 렌즈 카트리지로 직무별 요약을 분리한다.", "규칙·임베딩이 먼저 걸러 LLM에는 남은 것만 간다. 가상 스트림에서 102/120 = 85.0%(시연 값, 실측 아님).", "변경분(Δ)만 검증해 입력 토큰을 줄인다.", "FadeMem: 사건 유형별 감쇠율로 오래된 기억을 그림자로 동면시킨다(06 수식)."],
       swap: "원문 전체를 매회 LLM에 넣는 폴링, 단일 모델 고정 — 선필터 + Δ 검증 + Adapter로 대치.",
       sla: ["카트리지 ≤" + CARTRIDGE_BUDGET_TOK + " tok (글자 수 ÷ 1.6 추정)", "근거 부족 시 ‘보류’ · 재조사 최대 2회", "85% 선필터 비율 · 정확도: 미확인(Day 1 실측 대상)"] },
     { t: "외부 데이터", k: "DART · 나라장터 7일 분할 조인 · 정책브리핑 RSS", full: "DART 전자공시 OpenAPI · 나라장터 API(사전규격 · 입찰 · 낙찰 7일 분할 조인) · 정책브리핑 · 공식 RSS",

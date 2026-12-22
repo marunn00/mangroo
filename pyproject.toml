@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mangroo"
+version = "0.1.0"
+description = "MANGROO Tier 1 primary-source bi-temporal intelligence backend (stdlib-first)"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+full = [
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "sqlite-vec>=0.1.1",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

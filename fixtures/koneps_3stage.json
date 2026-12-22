@@ -1,0 +1,40 @@
+{
+  "pre_spec": [
+    {
+      "bfSpecRgstNo": "1260011",
+      "bidNtceNo": "20261215001",
+      "bidNtceOrd": "00",
+      "prdctClsfcNoNm": "차세대 반도체 후공정 검사장비 도입 사전규격",
+      "orderInsttNm": "한국나노기술연구원",
+      "asignBdgtAmt": "1850000000",
+      "rgstDt": "2026-12-15T01:00:00Z",
+      "opninRgstClseDt": "2026-12-19",
+      "specSummary": "웨이퍼 레벨 후공정 자동 광학 검사장비 1식 사전규격 공개. 배정예산 18.5억원."
+    }
+  ],
+  "bid_notice": [
+    {
+      "bfSpecRgstNo": "1260011",
+      "bidNtceNo": "20261215001",
+      "bidNtceOrd": "00",
+      "bidNtceNm": "차세대 반도체 후공정 검사장비 구매 입찰공고",
+      "ntceInsttNm": "한국나노기술연구원",
+      "presmptPrce": "1920000000",
+      "bidNtceDt": "2026-12-18T02:00:00Z",
+      "bidClseDt": "2026-12-26",
+      "bidMethdNm": "제한경쟁(총액) 규격가격동시입찰"
+    }
+  ],
+  "award": [
+    {
+      "bidNtceNo": "20261215001",
+      "bidNtceOrd": "00",
+      "bidNtceNm": "차세대 반도체 후공정 검사장비 구매 낙찰결과",
+      "dminsttNm": "한국나노기술연구원",
+      "sucsfbidAmt": "1880000000",
+      "sucsfbidCorpNm": "정밀광학시스템",
+      "rlOpengDt": "2026-12-21T05:00:00Z",
+      "cntrctCnclsDt": "2026-12-28"
+    }
+  ]
+}

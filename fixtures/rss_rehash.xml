@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>정책브리핑 및 산업 공식 피드(오프라인 픽스처)</title>
+    <link>https://www.korea.kr/rss/policy.xml</link>
+    <description>동일 사건 재탕 5건과 별개 사건 2건 테스트 픽스처</description>
+    <item>
+      <guid>rss-export-01</guid>
+      <title>산업부 전략물자 반도체 소재 수출관리 고시 개정안 행정예고</title>
+      <link>https://www.motie.go.kr/notice/2026-export-01</link>
+      <pubDate>Sun, 20 Dec 2026 09:00:00 GMT</pubDate>
+      <description>산업통상자원부는 반도체 공정용 특수가스 및 핵심 소재 6종에 대한 전략물자 수출관리 고시 개정안을 2026년 12월 20일 행정예고하고 2027년 1월 15일까지 의견을 수렴한다.</description>
+    </item>
+    <item>
+      <guid>rss-export-02</guid>
+      <title>[속보] 산업부, 반도체 소재 6종 전략물자 수출관리 고시 개정 행정예고</title>
+      <link>https://policy.example.org/news/export-02</link>
+      <pubDate>Sun, 20 Dec 2026 09:15:00 GMT</pubDate>
+      <description>산업통상자원부는 반도체 공정용 특수가스와 핵심 소재 6종을 포함한 전략물자 수출관리 고시 개정안을 행정예고하고 내년 1월 15일까지 의견수렴을 진행한다.</description>
+    </item>
+    <item>
+      <guid>rss-export-03</guid>
+      <title>반도체 특수가스·소재 6종 수출관리 고시 개정안 예고…내년 1월 15일 마감</title>
+      <link>https://industry.example.org/news/export-03</link>
+      <pubDate>Sun, 20 Dec 2026 09:40:00 GMT</pubDate>
+      <description>산업부 발표에 따르면 반도체 공정용 특수가스 및 핵심 소재 6종 대상 전략물자 수출관리 고시 개정안이 행정예고되었으며 2027년 1월 15일까지 의견 수렴이 이어진다.</description>
+    </item>
+    <item>
+      <guid>rss-export-04</guid>
+      <title>산업통상자원부 전략물자 수출관리 고시 개정…반도체 소재 6종 포함</title>
+      <link>https://trade.example.org/news/export-04</link>
+      <pubDate>Sun, 20 Dec 2026 10:05:00 GMT</pubDate>
+      <description>반도체 공정용 특수가스 및 핵심 소재 6종의 전략물자 수출관리 고시 개정안이 12월 20일 행정예고되어 2027년 1월 15일까지 업계 의견을 수렴한다.</description>
+    </item>
+    <item>
+      <guid>rss-export-05</guid>
+      <title>정부, 반도체 공정용 특수가스 6종 전략물자 수출관리 고시 개정 행정예고</title>
+      <link>https://brief.example.org/news/export-05</link>
+      <pubDate>Sun, 20 Dec 2026 10:30:00 GMT</pubDate>
+      <description>산업통상자원부는 반도체 공정용 특수가스 및 핵심 소재 6종 전략물자 수출관리 고시 개정안을 행정예고하고 2027년 1월 15일까지 의견을 받는다.</description>
+    </item>
+    <item>
+      <guid>rss-bio-01</guid>
+      <title>식약처, 바이오의약품 연속제조공정 품질평가 가이드라인 제정</title>
+      <link>https://www.mfds.go.kr/notice/2026-bio-guide</link>
+      <pubDate>Sun, 20 Dec 2026 11:00:00 GMT</pubDate>
+      <description>식품의약품안전처는 항체 치료제 연속제조공정 밸리데이션과 실시간 출하시험 기준을 담은 품질평가 가이드라인을 발간하고 2027년 3월부터 허가 심사에 반영한다.</description>
+    </item>
+    <item>
+      <guid>rss-grid-01</guid>
+      <title>국토부, 자율주행 화물차 고속도로 시범운행지구 4개 구간 신규 지정</title>
+      <link>https://www.molit.go.kr/notice/2026-av-freight</link>
+      <pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+      <description>국토교통부는 경부·중부선 물류 거점을 잇는 고속도로 4개 구간 240km를 자율주행 화물차 시범운행지구로 신규 지정하고 2027년 상반기 유상 운송 실증을 개시한다.</description>
+    </item>
+  </channel>
+</rss>

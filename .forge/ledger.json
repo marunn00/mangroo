@@ -1,0 +1,12 @@
+{
+  "task": "mangroo v2 rebuild",
+  "updated": "2026-12-18",
+  "artifact": "mangroo/index.html",
+  "engine": "recompute() -> evalStep(step) + dayModel(); all KPIs, ranks, table scores, canvas targets, source cards, X-Ray reading stats and 7-day curves derive from state S",
+  "removed": ["schedule/gates section", "long quality-and-limits list", "English meta badges"],
+  "footer_only": ["example-data note", "naver api exclusion", "unmeasured metrics", "design assumptions"],
+  "verified": ["quality_bar_eval audit 0 findings", "headless DOM: lens/slider/step/axis/source-off/xray-mask/feedback+undo/day-slider all change displayed numbers", "canvas targets move on step/axis change", "cross-family copy audit (gemini-4-hydrogen) fixes applied"],
+  "unverified": ["real-browser 60fps feel", "mobile device", "keyboard-only walkthrough", "file:// clipboard n/a"],
+  "backup": ".forge/index.v1-uncommitted.html",
+  "push": "not executed"
+}

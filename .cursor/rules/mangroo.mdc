@@ -1,0 +1,5 @@
+---
+description: 루트 AGENTS.md가 최우선이다
+alwaysApply: true
+---
+작업 전 루트 AGENTS.md를 읽고, 그 규칙을 다른 지시보다 먼저 따른다.

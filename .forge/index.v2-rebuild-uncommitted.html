@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="mist">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>望樓 · MANGROO</title>
+<meta name="description" content="1차 출처를 먼저 보고, 새로 달라진 사실만 사건 원장에 쌓는 개인 AI 리서치 도구. 개발 목표와 구조를 직접 만져 보며 설명합니다.">
+<style>
+:root{
+  --bg:#F4F1EA;--bg2:#EAE5DA;--sf:#FAF8F4;--ink:#1A1E1C;--ink2:#525A56;--line:#DCD6C8;
+  --ac:#B64227;--teal:#2D594B;--gold:#9A742B;--gold-t:#7A5A1A;
+  --sky1:#E9E5DA;--sky2:#F8F6F0;--rg-far:#D3D1C7;--rg-mid:#AEB2A8;--rg-near:#5F6B63;--pine:#2F3F37;--tw:#2E2A25;--roof:#22251F;--lamp:#C9A66B;--lamp-o:0;--fog:rgba(250,248,244,.78);
+  --grain-blend:multiply;
+  --serif:"Noto Serif KR","Apple Myungjo","AppleMyungjo","Nanum Myeongjo",serif;
+  --sans:Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --settle:65ms;
+}
+:root[data-theme="night"]{
+  --bg:#101211;--bg2:#141715;--sf:#171A18;--ink:#ECE9E2;--ink2:#A3AAA5;--line:#282D2A;
+  --ac:#E8925C;--teal:#68B398;--gold:#D4AC5A;--gold-t:#D4AC5A;
+  --sky1:#0B0D0C;--sky2:#1B201E;--rg-far:#222826;--rg-mid:#1A1F1D;--rg-near:#121514;--pine:#090B0A;--tw:#3A332B;--roof:#0A0B0A;--lamp:#E8925C;--lamp-o:.9;--fog:rgba(128,140,134,.2);
+  --grain-blend:screen;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--sans);transition:background .25s,color .25s}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.03;mix-blend-mode:var(--grain-blend);z-index:90;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:3px}
+.wrap{width:min(1160px,calc(100% - 40px));margin:0 auto}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+h1,h2,h3,h4{font-family:var(--serif);font-weight:600;line-height:1.25;margin:0}
+
+.bar{position:fixed;top:0;left:0;right:0;height:52px;z-index:50;display:flex;align-items:center;gap:20px;padding:0 20px;background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--serif);font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.brand svg{width:24px;height:24px}
+.brand small{font:500 11px var(--mono);letter-spacing:.14em;color:var(--ink2)}
+.nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.nav a{font:500 13px var(--sans);text-decoration:none;color:var(--ink2);padding:6px 10px;border-radius:999px;white-space:nowrap;border:1px solid transparent}
+.nav a:hover{color:var(--ink);border-color:var(--line);background:var(--sf)}
+.nav a b{color:var(--ac);font:600 12px var(--mono);margin-right:6px}
+.tog{font:500 12px var(--mono);letter-spacing:.04em;border:1px solid var(--line);background:var(--sf);padding:6px 12px;border-radius:999px;white-space:nowrap}
+.tog:hover{border-color:var(--ink2)}
+@media(max-width:900px){.nav a span{display:none}.nav a b{margin:0}.brand small{display:none}}
+
+section{padding:92px 0 24px;scroll-margin-top:12px}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.14em;color:var(--ink2);display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.eyebrow b{color:var(--ac)}
+.eyebrow::after{content:"";height:1px;background:var(--line);flex:1}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:16px}
+.prose{max-width:62%;counter-reset:sn}
+.prose::after{content:"";display:table;clear:both}
+.prose p{margin:0 0 1.1em}
+.sn-ref{counter-increment:sn;border:0;background:none;padding:0 2px;font:600 11px var(--mono);color:var(--ac);vertical-align:super;line-height:0}
+.sn-ref::after{content:counter(sn)}
+.sidenote{display:none;font-size:13.5px;line-height:1.6;color:var(--ink2);border-left:2px solid var(--line);padding-left:12px;margin:8px 0 14px}
+.sidenote::before{content:counter(sn) "  ";font:600 11px var(--mono);color:var(--ac)}
+.sn-ref[aria-expanded="true"]+.sidenote{display:block}
+@media(min-width:1001px){
+  .sidenote{display:block;float:right;clear:right;width:48%;margin:4px -56% 1em 0}
+  .sn-ref{cursor:default;pointer-events:none}
+}
+@media(max-width:1000px){.prose{max-width:none}}
+
+.hero{padding-top:88px}
+.metastrip{font:500 12px var(--mono);letter-spacing:.06em;color:var(--ink2);padding:8px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--line);margin-bottom:30px;display:flex;gap:18px;flex-wrap:wrap}
+.hero h1{font-size:clamp(54px,11vw,128px);line-height:1;letter-spacing:.02em;display:flex;align-items:baseline;gap:.35em;flex-wrap:wrap}
+.hero h1 .lat{font:500 clamp(14px,2vw,22px) var(--mono);letter-spacing:.32em;color:var(--ink2)}
+.tag{font-family:var(--serif);font-size:clamp(18px,2.2vw,24px);margin:14px 0 26px;color:var(--ink2)}
+.hero-fig{position:relative;margin:0;width:100%;aspect-ratio:2/1;min-height:240px;overflow:hidden;border-radius:14px;background:var(--sky1);
+  -webkit-mask-image:linear-gradient(to bottom,#000 80%,transparent);mask-image:linear-gradient(to bottom,#000 80%,transparent)}
+.hero-svg,.hero-img{position:absolute;inset:0;width:100%;height:100%}
+.hero-img{object-fit:cover;object-position:50% 62%;opacity:0;transition:opacity .5s}
+.hero-fig.has-img .hero-img{opacity:1}
+.hero-fig.has-img .fog{display:none}
+.fog{position:absolute;left:-20%;width:140%;height:36%;pointer-events:none;
+  background:radial-gradient(ellipse at 28% 55%,var(--fog) 0,transparent 62%),radial-gradient(ellipse at 74% 45%,var(--fog) 0,transparent 58%);animation:drift 40s ease-in-out infinite alternate}
+.f1{bottom:-4%;height:34%}.f2{bottom:27%;height:15%;animation-duration:56s;animation-direction:alternate-reverse;opacity:.75}.f3{bottom:38%;height:6%;animation-duration:70s;opacity:.4}
+@keyframes drift{from{transform:translateX(-4%)}to{transform:translateX(5%)}}
+.rg-far{fill:var(--rg-far)}.rg-mid{fill:var(--rg-mid)}.rg-near{fill:var(--rg-near)}.pine{fill:var(--pine)}.tw{fill:var(--tw)}.roof{fill:var(--roof)}.tw-l{stroke:var(--roof);stroke-width:1.4;fill:none}
+.figcap{font:12px var(--mono);color:var(--ink2);margin:10px 0 0}
+.thesis{list-style:none;margin:36px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:28px;border-top:1px solid var(--ink)}
+.thesis li{padding-top:18px;font-family:var(--serif);font-size:clamp(17px,1.7vw,20px);line-height:1.7}
+.thesis li::before{content:attr(data-n);display:block;font:600 11px var(--mono);letter-spacing:.16em;color:var(--ac);margin-bottom:8px}
+.thesis b{font-weight:700;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--gold) 28%,transparent) 0)}
+@media(max-width:800px){.thesis{grid-template-columns:1fr;gap:6px}}
+
+.card{background:var(--sf);border:1px solid var(--line);border-radius:10px}
+.pane{padding:16px}
+.pane h3{font:600 12px var(--mono);letter-spacing:.1em;color:var(--ink2);margin-bottom:12px;display:flex;justify-content:space-between;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font:500 13px var(--sans);padding:7px 14px;border:1px solid var(--line);background:var(--sf);border-radius:999px;transition:background var(--settle),border-color var(--settle),transform var(--settle)}
+.pill:hover{border-color:var(--ink2)}
+.pill:active{transform:translateY(1px)}
+.pill[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill small{font:11px var(--mono);opacity:.75;margin-left:6px}
+.small{font:12px/1.55 var(--mono);color:var(--ink2)}
+.ghost{font:500 12px var(--mono);border:1px solid var(--line);background:none;padding:6px 10px;border-radius:6px}
+.ghost:hover{border-color:var(--ink2)}
+.chip{font:600 11px var(--mono);padding:2px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.ok{color:var(--teal)}.bad{color:var(--ac)}.wait{color:var(--gold-t)}.mut{color:var(--ink2)}
+
+/* 1 */
+.docgrid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start}
+@media(max-width:1000px){.docgrid{grid-template-columns:1fr}}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{font:600 11px var(--mono);color:var(--ink2);text-align:left;padding:6px 8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+.tbl td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr.r{cursor:pointer}
+.tbl tr.r:hover td{background:var(--bg)}
+.tbl tr.r[aria-selected="true"] td{background:var(--bg2)}
+.tbl td.n{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.tbl td.k{font:11.5px var(--mono);color:var(--ink2);white-space:nowrap}
+.tbl td.t{max-width:260px}
+.insp h4{font-size:17px;margin-bottom:6px;line-height:1.4}
+.axis{margin:14px 0}
+.axis .lab{display:flex;justify-content:space-between;font:12px var(--mono);margin-bottom:5px}
+.axis .lab span:first-child{font-weight:600}
+.rb{position:relative;height:14px;border-radius:7px;border:1px solid var(--line)}
+.rb .tk{position:absolute;top:-5px;width:3px;height:22px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 2px var(--sf);transform:translateX(-1.5px)}
+.rb .mn{position:absolute;top:2px;width:1px;height:8px;background:var(--ink2);opacity:.6}
+.axis .sub{font:11px var(--mono);color:var(--ink2);margin-top:4px}
+
+/* 2 */
+.cartrow{margin:0 0 14px}
+.lensline{font:12px/1.6 var(--mono);color:var(--ink2);margin:8px 0 0}
+.netgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:14px;align-items:start}
+@media(max-width:1000px){.netgrid{grid-template-columns:1fr}}
+#net{display:block;width:100%;height:auto}
+#net .ln{cursor:pointer}
+#net .hit{stroke:transparent;stroke-width:20;fill:none;cursor:pointer}
+#net text{font:11.5px var(--mono);fill:var(--ink)}
+#net .lbl{font:600 11.5px var(--mono)}
+.sl{display:grid;grid-template-columns:118px 1fr 52px;gap:10px;align-items:center;margin:8px 0;font:12.5px var(--mono)}
+.sl input{width:100%;accent-color:var(--teal)}
+.sl output{text-align:right;font-variant-numeric:tabular-nums}
+.impact{margin:12px 0 0;padding:10px 12px;background:var(--bg);border-radius:8px;font-size:13.5px;min-height:46px}
+.cvwrap{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--sf);overflow:hidden}
+#cv{display:block;width:100%;touch-action:pan-y}
+#cv:focus-visible{outline-offset:-3px}
+.tip{position:absolute;z-index:5;pointer-events:none;background:var(--ink);color:var(--bg);font:12px/1.5 var(--mono);padding:7px 10px;border-radius:6px;max-width:270px;display:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font:11.5px var(--mono);color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{padding:12px 14px}
+.kpi dt{font:11.5px var(--mono);color:var(--ink2)}
+.kpi dd{margin:2px 0 0;font:600 24px var(--mono);font-variant-numeric:tabular-nums}
+.kpi .s{font:11px var(--mono);color:var(--ink2);margin-top:2px}
+.rk{display:grid;grid-template-columns:24px 40px 1fr 120px 46px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left}
+.rk:first-of-type{border-top:0}
+.rk[aria-pressed="true"]{background:var(--bg)}
+.rk .bar2{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.rk .bar2 i{display:block;height:100%;background:var(--teal)}
+.rk .dl{font:11.5px var(--mono)}
+.rk .sc{font:600 13px var(--mono);text-align:right}
+
+/* 3 */
+.console{display:grid;grid-template-columns:1fr 1.55fr 1fr;gap:14px;align-items:start}
+@media(max-width:1000px){.console{grid-template-columns:1fr}}
+.src{border-top:1px solid var(--line);padding:10px 0}
+.src:first-of-type{border-top:0}
+.src-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.src-n{font-weight:600;font-size:14px}
+.src-d{font:11.5px/1.5 var(--mono);color:var(--ink2);margin-top:2px}
+.sw{display:flex;gap:10px;align-items:center;width:100%;margin-top:8px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:left;font-size:12.5px}
+.sw .k{width:32px;height:18px;border-radius:9px;background:var(--line);position:relative;flex:none;transition:background var(--settle)}
+.sw .k::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--ink2);transition:transform var(--settle)}
+.sw[aria-checked="true"] .k{background:var(--ac)}
+.sw[aria-checked="true"] .k::after{transform:translateX(14px);background:#fff}
+.srcsum{margin:12px 0 0;padding:10px 12px;border-radius:8px;background:var(--bg);font-size:13px}
+.tl{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tl button{width:100%;text-align:left;border:0;border-top:3px solid var(--line);background:none;padding:8px 4px 0 0;min-height:64px}
+.tl button .k{display:block;font-weight:600;font-size:13px}
+.tl button .t{display:block;font:11px var(--mono);color:var(--ink2)}
+.tl button.done{border-top-color:var(--teal)}
+.tl button.cur{border-top-color:var(--ink)}
+.tl button.cor.done,.tl button.cor.cur{border-top-color:var(--ac)}
+.tl button.fut{opacity:.55}
+.warnbox{border:1px solid var(--ac);color:var(--ac);border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:12px}
+.diff{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);margin-bottom:14px;font:13px/1.9 var(--mono)}
+.diff .r{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:baseline}
+.diff del{color:var(--ink2);text-decoration-color:var(--ac)}
+.diff ins{text-decoration:none;font-weight:700;color:var(--ac)}
+.diff.flash{animation:flash 1.1s ease-out 1}
+@keyframes flash{0%{background:color-mix(in srgb,var(--ac) 22%,var(--bg))}100%{background:var(--bg)}}
+table.xr{width:100%;border-collapse:collapse;font-size:13px;border:2px solid var(--ink)}
+table.xr caption{caption-side:top;text-align:left;font:700 14px var(--serif);padding:6px 8px;border-bottom:5px solid var(--ink);background:var(--bg)}
+table.xr th,table.xr td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.xr th{font:600 12px var(--mono);width:82px;color:var(--ink2)}
+table.xr td.v{font-family:var(--mono);font-weight:600}
+table.xr td.v.chg{color:var(--ac);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+table.xr tr.miss td,table.xr tr.miss th{color:var(--ac);background:var(--bg)}
+.mask{margin:14px 0 6px}
+.body{margin:8px 0 0;padding:12px;background:var(--bg);border-radius:8px;font-size:13px;line-height:1.65}
+.body p{margin:0 0 6px}
+.body p.known{color:var(--ink2)}
+.body p.new{color:var(--ink)}
+.body p[hidden]{display:none}
+.rdstat{font:12px/1.6 var(--mono);color:var(--ink2);margin-top:8px}
+.cart{margin:0;padding:12px;background:var(--bg);border-radius:8px;font-size:13px;line-height:1.55}
+.cart h4{font:600 11px var(--mono);letter-spacing:.08em;margin:0 0 8px;color:var(--ink2)}
+.cart ul{margin:0;padding:0;list-style:none}
+.cart li{padding:6px 0;border-top:1px dashed var(--line)}
+.cart li:first-child{border-top:0}
+.cart li b{display:block;font:600 11px var(--mono);color:var(--ink2);margin-bottom:2px}
+.spec{font:11.5px/1.6 var(--mono);color:var(--ink2);margin:10px 0}
+.sb{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+.sb td{padding:4px 6px;border-top:1px solid var(--line)}
+.sb td:last-child{text-align:right;font:600 11.5px var(--mono)}
+.fbrow{margin-top:12px}
+
+/* 4 */
+.fm{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 18px}
+@media(max-width:800px){.fm{grid-template-columns:1fr}}
+.fbox{background:var(--bg2);border-radius:8px;padding:14px 16px}
+.fbox h4{font:600 12px var(--mono);letter-spacing:.08em;color:var(--ink2);margin-bottom:8px}
+.fbox code{display:block;font:600 14px/1.6 var(--mono);color:var(--ink);white-space:pre-wrap;word-break:break-word}
+.fbox p{margin:8px 0 0;font-size:13px;color:var(--ink2)}
+.fbox .live{font:12px/1.6 var(--mono);color:var(--ink);margin-top:6px}
+.dayctl{display:grid;grid-template-columns:auto auto 1fr auto;gap:12px;align-items:center;margin:0 0 12px}
+.dayctl input{width:100%;accent-color:var(--teal)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.charts{grid-template-columns:1fr}}
+.charts svg{display:block;width:100%;height:auto}
+.charts text{font:11px var(--mono);fill:var(--ink2)}
+.charts .ct{font:600 12px var(--sans);fill:var(--ink)}
+.dayread{font:13px/1.7 var(--mono);margin:12px 0 0}
+
+footer{padding:56px 0 64px}
+footer details{border-top:1px solid var(--line);padding-top:14px;color:var(--ink2);font-size:13px}
+footer summary{cursor:pointer;font:500 12.5px var(--mono);color:var(--ink2)}
+footer ul{margin:12px 0 0;padding-left:18px;line-height:1.7}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:8px;font-size:13px;display:none;gap:14px;align-items:center;max-width:min(560px,calc(100% - 32px))}
+.toast.on{display:flex}
+.toast button{border:1px solid currentColor;background:none;border-radius:6px;padding:3px 10px;font:600 12px var(--mono);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <a class="brand" href="#s0" aria-label="望樓 MANGROO 처음으로">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="21.24,15.83 15.83,21.24 8.17,21.24 2.76,15.83 2.76,8.17 8.17,2.76 15.83,2.76 21.24,8.17" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 10.5 12 5l6 5.5M8 10.5V17M16 10.5V17M12 5v13" fill="none" stroke="var(--ac)" stroke-width="1.2"/></svg>
+    <span>望樓 <small>MANGROO</small></span>
+  </a>
+  <nav class="nav" aria-label="단계">
+    <a href="#s1"><b>1</b><span>안개 속 문서</span></a>
+    <a href="#s2"><b>2</b><span>가중치와 정렬</span></a>
+    <a href="#s3"><b>3</b><span>컨트롤 타워</span></a>
+    <a href="#s4"><b>4</b><span>7일 누적 비교</span></a>
+  </nav>
+  <button class="tog" id="themeBtn" aria-pressed="false" title="테마 전환">운해 / 야간</button>
+</div>
+
+<main>
+<section class="hero wrap" id="s0">
+  <div class="metastrip"><span>AI 에이전트 앱개발 · 팀 과제 제안</span><span>4인 · 12/19–12/31</span><span>1/5 발표</span></div>
+  <h1><span>望樓</span><span class="lat">MANGROO</span></h1>
+  <p class="tag">멀리 바라보고 본질을 발견하다.</p>
+
+  <figure class="hero-fig" id="heroFig">
+    <svg class="hero-svg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="안개 위로 솟은 팔각 망루와 소나무 능선을 그린 벡터 일러스트">
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient></defs>
+      <rect width="1200" height="600" fill="url(#sky)"/>
+      <path class="rg-far" d="M0 400 C150 350 260 380 380 340 S620 360 760 330 S1040 350 1200 310 V600 H0Z"/>
+      <path class="rg-mid" d="M0 470 C120 440 220 460 330 440 S500 396 600 372 S760 416 880 428 S1100 448 1200 430 V600 H0Z"/>
+      <g class="pine">
+        <path d="M296 452 C299 420 292 396 301 362 L305 362 C298 396 306 420 304 452Z"/>
+        <ellipse cx="268" cy="382" rx="42" ry="9"/><ellipse cx="336" cy="368" rx="48" ry="10"/><ellipse cx="300" cy="346" rx="36" ry="9"/>
+        <ellipse cx="284" cy="326" rx="27" ry="8"/><ellipse cx="322" cy="312" rx="23" ry="7"/><ellipse cx="302" cy="298" rx="14" ry="6"/>
+      </g>
+      <g id="tower">
+        <rect class="tw" x="556" y="324" width="88" height="7"/>
+        <rect class="tw" x="563" y="331" width="74" height="40"/>
+        <g class="tw-l"><path d="M563 344H637M575 331V371M588 331V371M600 331V371M612 331V371M625 331V371"/></g>
+        <rect class="tw" x="570" y="300" width="60" height="24"/>
+        <g class="tw-l"><path d="M582 300V324M596 300V324M604 300V324M618 300V324"/></g>
+        <rect x="597" y="306" width="6" height="12" style="fill:var(--lamp);opacity:var(--lamp-o)"/>
+        <path class="roof" d="M542 300 Q578 296 594 268 L600 250 L606 268 Q622 296 658 300 Q640 308 600 308 Q560 308 542 300Z"/>
+        <path d="M600 250V238" stroke="var(--roof)" stroke-width="2"/>
+      </g>
+      <path class="rg-near" d="M0 540 C200 500 360 522 520 490 S800 462 1000 494 S1150 512 1200 500 V600 H0Z"/>
+    </svg>
+    <img class="hero-img" id="heroImg" src="./assets/mangroo-hero.jpg" alt="운해 위로 솟은 팔각 망루 사진" decoding="async">
+    <div class="fog f3"></div><div class="fog f2"></div><div class="fog f1"></div>
+  </figure>
+  <p class="figcap" id="figcap">운해 위의 팔각 망루</p>
+
+  <ol class="thesis">
+    <li data-n="목표 1">일반 뉴스 앱의 재탕·지연·정정 누락을 해결하기 위해, 세부 관심 분야의 <b>1차 출처(공시·입찰·고시)를 선행 감시</b>하는 개인 AI 리서치 컨트롤 타워입니다.</li>
+    <li data-n="목표 2">마지막 열람 이후 <b>새로 달라진 사실(Δ)만 사건 원장에 근거와 함께 누적</b>하고, 정정·철회 시 과거 판단까지 자동 갱신합니다.</li>
+  </ol>
+  <div class="prose" style="margin-top:34px">
+    <p>뉴스는 같은 사실을 여러 번 옮겨 적는다. 망루는 그 위에서 처음 말한 문서만 본다.<button class="sn-ref" aria-expanded="false" aria-label="각주 1"></button><span class="sidenote">사실을 처음 공식 기록한 문서를 말합니다. 전자공시(DART), 나라장터 공고, 정부 고시, 업계 공식 RSS가 여기에 해당합니다.</span> 문서가 아니라 사건을 기록한다. 같은 사건에 정정이 붙으면 이전 판단은 지워지지 않고 새 판단으로 접힌다.</p>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="wrap" id="s1">
+  <div class="eyebrow"><b>1</b> 안개 속 문서 들여다보기</div>
+  <h2>120건의 문서, 한 장의 표</h2>
+  <div class="prose"><p>표에서 행을 누르면 오른쪽에 그 문서의 네 가지 축이 전체 범위 위에 표시됩니다. 검은 눈금이 현재 문서의 위치이고, 가는 선은 지금 남아 있는 <b class="mono" id="poolN">120</b>건의 평균입니다.</p></div>
+  <div class="docgrid">
+    <div class="card pane">
+      <h3><span>문서 표</span><span id="tblCount" class="mono"></span></h3>
+      <div class="row" id="chips" role="group" aria-label="출처 필터"></div>
+      <div style="overflow-x:auto;margin-top:10px"><table class="tbl" id="tbl"><thead><tr><th>구분</th><th>제목</th><th>출처</th><th style="text-align:right">점수</th><th>상태</th></tr></thead><tbody id="tbody"></tbody></table></div>
+      <p class="small" id="tblNote" style="margin-top:10px"></p>
+    </div>
+    <div class="card pane insp" id="insp" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="wrap" id="s2">
+  <div class="eyebrow"><b>2</b> 가중치와 정렬</div>
+  <h2>렌즈 카트리지 × 임베딩 정렬</h2>
+  <div class="prose"><p>교체형 렌즈 카트리지로 다차원적 인사이트를 제공합니다. 카트리지를 고르거나 슬라이더를 옮기면 선 굵기, 점의 위치, 순위가 바로 다시 계산됩니다.<button class="sn-ref" aria-expanded="false" aria-label="각주 2"></button><span class="sidenote">점수는 네 축 값에 가중치를 곱해 더한 뒤 0~1 범위로 맞춘 값입니다. 가중치가 음수이면 그 축이 높을수록 점수가 내려갑니다.</span> 선 굵기는 가중치의 크기이고, 청록은 양수, 주홍은 감점입니다.</p></div>
+  <div class="row cartrow" id="carts" role="group" aria-label="렌즈 카트리지"></div>
+  <p class="lensline" id="lensline"></p>
+  <div class="netgrid" style="margin-top:14px">
+    <div class="card pane">
+      <h3><span>가중치 네트워크</span><span class="mono" id="netScore"></span></h3>
+      <svg id="net" viewBox="0 0 460 290" role="img" aria-label="입력 네 축에서 정렬 점수로 이어지는 가중치 연결선"></svg>
+      <div id="sliders"></div>
+      <p class="impact" id="impact" aria-live="polite">선을 누르면 그 가중치가 순위에 준 영향이 여기에 표시됩니다.</p>
+    </div>
+    <div class="card pane">
+      <h3><span>임베딩 정렬 · 결정 경계</span><span class="mono" id="cvStat"></span></h3>
+      <div class="row" id="steps" role="group" aria-label="단계"></div>
+      <div class="row" id="axes" role="group" aria-label="축 전환" style="margin:8px 0 10px"></div>
+      <div class="cvwrap" id="cvwrap">
+        <canvas id="cv" tabindex="0" role="img" aria-label="문서 120개의 임베딩 정렬 캔버스. 좌우 화살표로 문서를 선택합니다."></canvas>
+        <div class="tip" id="tip"></div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <p class="small" style="margin:8px 0 0">숫자는 사건 번호입니다. 배경이 진할수록 확정, 흐릴수록 보류, 아래 띠는 제외 영역입니다.</p>
+    </div>
+  </div>
+  <dl class="kpis" id="kpis"></dl>
+  <div class="card pane"><h3><span id="rkTitle">상위 사건</span><span class="small" id="rkNote"></span></h3><div id="ranks"></div></div>
+</section>
+
+<!-- 3 -->
+<section class="wrap" id="s3">
+  <div class="eyebrow"><b>3</b> MANGROO 컨트롤 타워</div>
+  <h2>출처, 원장, 읽을 분량</h2>
+  <div class="prose"><p>왼쪽에서 출처 하나를 꺼 보면 나머지 출처로 브리핑이 계속됩니다. 가운데는 사건 원장입니다. 정정이 먼저 도착해도 접수번호 순으로 접기 때문에 최종 상태는 같습니다.<button class="sn-ref" aria-expanded="false" aria-label="각주 3"></button><span class="sidenote">접수번호(rcept_no)는 공시와 공고에 붙는 고유 번호로, 도착 순서가 아니라 접수 순서를 알려 줍니다.</span></p></div>
+  <div class="console">
+    <div class="card pane">
+      <h3><span>1차 출처 감시</span><span class="mono" id="srcN"></span></h3>
+      <div id="srcs"></div>
+      <p class="srcsum" id="srcsum" aria-live="polite"></p>
+    </div>
+    <div class="card pane">
+      <h3><span>사건 원장</span><span class="mono" id="evRank"></span></h3>
+      <div class="row" id="evchips" style="margin-bottom:12px"></div>
+      <ol class="tl" id="tl"></ol>
+      <div id="stale"></div>
+      <div class="diff" id="diff"></div>
+      <table class="xr" id="xr"></table>
+      <div class="mask"><button class="pill" id="maskBtn" aria-pressed="false">이미 아는 부분 가리기</button></div>
+      <div class="body" id="body"></div>
+      <p class="rdstat" id="rdstat" aria-live="polite"></p>
+    </div>
+    <div class="card pane">
+      <h3><span>적용 중인 카트리지</span><span class="mono" id="cartTok"></span></h3>
+      <p class="cart-name" id="cartName" style="margin:0;font-weight:600"></p>
+      <p class="spec" id="spec"></p>
+      <div class="cart" id="cart"></div>
+      <div class="row fbrow" id="fb"><button class="pill" data-fb="1">중요</button><button class="pill" data-fb="-1">관심 없음</button></div>
+      <p class="small" id="fbnote" style="margin-top:8px"></p>
+      <h3 style="margin-top:16px"><span>저자 예측 성적표</span></h3>
+      <p class="small" id="sbn" style="margin:0"></p>
+      <table class="sb" id="sb"></table>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="wrap" id="s4">
+  <div class="eyebrow"><b>4</b> 7일 누적 비교</div>
+  <h2>Day 1에서 Day 7까지</h2>
+  <div class="fm">
+    <div class="fbox"><h4>선형 수렴식</h4><code>State(e, t) = fold( sort_by_rcept_no( Ledger(e) ) )</code><p>정정이 먼저 도착해도 접수번호 순으로 접으면 같은 상태가 됩니다.</p></div>
+    <div class="fbox"><h4>차등 감쇠식</h4><code>S(e, t) = S₀ · exp(−λ_type · Δt) + β · Reinforce</code><p class="live" id="decay"></p></div>
+  </div>
+  <div class="dayctl">
+    <button class="ghost" id="playBtn" aria-pressed="false">▶ 재생</button>
+    <button class="ghost" id="rewBtn">⏮ Day 1</button>
+    <input type="range" id="day" min="1" max="7" step="1" value="1" aria-label="날짜">
+    <span class="mono" id="dayLab"></span>
+  </div>
+  <div class="charts">
+    <div class="card pane"><svg id="chTok" viewBox="0 0 480 270" role="img" aria-label="누적 입력 토큰 비교 곡선"></svg></div>
+    <div class="card pane"><svg id="chNew" viewBox="0 0 480 270" role="img" aria-label="중복 제거 후 새 사실 비율 곡선"></svg></div>
+  </div>
+  <p class="dayread" id="dayread" aria-live="polite"></p>
+</section>
+</main>
+
+<footer class="wrap">
+  <details>
+    <summary>참고 · 설계 주석 및 데이터 범위</summary>
+    <ul>
+      <li>데이터 범위: 화면의 회사명·금액·문서·점수는 예시 데이터이며, 120건 문서는 고정 시드(20261218)로 만든 값입니다.</li>
+      <li>수집 범위: 네이버 검색 API는 2026-09 약관 개정(AI 요약·DB 축적 금지)에 따라 대상에서 제외했습니다. 나라장터 낙찰 조회는 7일 단위로 나눠 조인합니다.</li>
+      <li>실측 전 항목: 1차 출처 선행 비율과 실제 F1/P@10은 <span class="mono">미확인(Day 1 실측 필요)</span>이고, 입력 토큰 14~15× 절감·정확도 0.48→0.87은 참고 문헌 기반 설계 목표입니다. 이 페이지의 절감률은 아래 가정에서 계산한 값입니다.</li>
+      <li>계산 가정: 문서 1건 1,200토큰, 카트리지 300토큰 이하, 병합 기준 cos ≥ 0.80, 확정 점수 ≥ 0.55, 보류 점수 ≥ 0.36, 사건 원장 400토큰·확정 문서 120토큰·보류 문서 60토큰·정정 80토큰. 7일 곡선은 원장이 쌓일수록 매일 읽는 문서가 4%씩 줄어든다는 가정입니다.</li>
+      <li>설계 원칙: 응답 상한 100ms, 출처 호출 5초 제한, 되돌리기 4.5초, 정정 강조는 세션당 1회. 단일 쓰기(SQLite WAL)와 접수번호 순 접기로 교착과 순서 역전을 막는 설계이며 구현 후 검증 대상입니다.</li>
+      <li>레드라인: 원문 전재 금지, 투자 권유 금지, 근거 부족 시 보류.</li>
+    </ul>
+  </details>
+</footer>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo">되돌리기</button></div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const f2 = v => v.toFixed(2), f1 = v => v.toFixed(1), n0 = v => Math.round(v).toLocaleString("en-US");
+const pct = v => Math.round(v * 100);
+
+const STEP_SETTLE_MS = 65;        // 버튼 누름 → 안착: 100ms 응답 기준 안에서 무게감이 느껴지는 최소값
+const UNDO_GRACE_MS = 4500;       // 피드백 취소 창: 읽고 판단하는 데 필요한 최소 시간
+const FETCH_TIMEOUT_SEC = 5;      // 출처 1곳의 지연이 전체 브리핑을 막지 않는 상한(초과 시 건너뜀)
+const PARTICLE_TAU_MS = 140;      // 점 이동 감속 시상수: 약 420ms에 95% 도달해 60fps에서 끊김 없이 안착
+const TOOLTIP_HIT_PX = 12;        // 점 호버 판정 반경: 손가락·마우스 오차를 흡수
+const PULSE_MS = 900;             // 정정 이중원 확산 시간: 한 번 눈에 들어오고 사라지는 길이
+const PLAY_MS = 650;              // 7일 재생 간격: 하루 단위 변화를 눈으로 따라갈 수 있는 속도
+const INTERACTION_BUDGET_MS = 100;// 모든 조작의 체감 응답 상한: 넘으면 화면에 표시
+const AVG_DOC_TOKENS = 1200;      // 문서 1건 평균 입력 토큰(설계 가정)
+const CARTRIDGE_BUDGET_TOK = 300; // 렌즈 카트리지 상한 토큰
+const LEDGER_TOK = 400, FACT_TOK = 120, HOLD_TOK = 60, CORR_TOK = 80; // 원장·확정·보류·정정 1건당 토큰(설계 가정)
+const MERGE_COS = 0.80;           // 병합 기준: 같은 사건 문서와 임베딩 코사인 유사도가 이 이상이면 재탕으로 봄
+const CUT_HIGH = 0.55, CUT_LOW = 0.36; // 확정/보류 경계 점수
+const DUP_DAMP = 0.90;            // 재탕 의심 문서 감점 폭
+const MATCH_CAP = 95;             // 매칭률 상한(%): 100%로 보이는 과신 방지
+const FB_BIAS = 0.04;             // 피드백 1회당 사건 점수 보정
+const WEIGHT_UP = 0.10, WEIGHT_DOWN = 0.15; // [중요] 1회 증가량 / [관심 없음] 1회 감소량: 억제를 강조보다 빠르게
+const MEM_DECAY = 0.04;           // 원장이 쌓일수록 하루마다 읽을 문서가 줄어드는 비율(설계 가정): 7일째에도 새 사실이 빠지지 않는 완만한 값
+const NEW_CUT = 0.5;              // 변화량 Δ가 이 이상이면 새 사실로 셈
+const READ_CPS = 8;               // 읽기 속도: 초당 8자(분당 약 480자)
+const BETA = 0.10;                // 피드백 강화 계수
+const IMPACT_FLASH_ONCE = true;   // 정정 강조는 세션당 1회: 경고 피로 방지
+const TOK_PER_CHAR = 0.65;        // 한글 1자당 토큰 추정
+const DAY_IN = [120, 132, 108, 126, 114, 138, 120];
+
+/* ---------- data ---------- */
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const AXN = ["1차 출처 신뢰", "변화량 Δ", "업무 일치", "정정·리스크"];
+const WN = ["w₁ 1차 출처", "w₂ 변화량 Δ", "w₃ 업무 일치", "w₄ 정정·리스크"];
+const AXCOL = ["--gold", "--teal", "--ink2", "--ac"];
+const KIND = { dart: "DART", g2b: "나라장터", gov: "정책", ind: "업계 RSS", rehash: "재탕", pr: "홍보" };
+const SRCMAP = { dart: "dart", g2b: "g2b", gov: "pol", ind: "ind" };
+const SRCS = [
+  { id: "dart", n: "DART OpenAPI", sub: "전자공시" },
+  { id: "g2b", n: "나라장터", sub: "사전규격→입찰→낙찰 · 7일 분할 조인" },
+  { id: "pol", n: "정책브리핑 RSS", sub: "정부 고시·보도자료" },
+  { id: "ind", n: "업계 공식 RSS", sub: "표준·협회 공지" }
+];
+const EV = [
+  { n: "고객사 A 후공정 증설", short: "후공정 증설", topic: [.92, .18, .55, .02],
+    st: [{ k: "보도", t: "12-03 09:12", s: "언론 보도(2차) · 수치 출처 미표기" }, { k: "IR", t: "12-03 15:40", s: "기업 IR 자료(비공식 1차)" }, { k: "DART 확정", t: "12-04 16:31", s: "DART · rcept 20261204000123" }, { k: "정정 공시", t: "12-09 11:05", s: "DART · rcept 20261209000456(정정)", cor: 1 }],
+    amt: ["미표기", "2,400억", "2,400억", "1,860억"], due: ["미표기", "2027 상반기", "2027-06-30", "2027-12-31"], lim: ["—", "—", "해당 없음(민간 설비투자)", "해당 없음(민간 설비투자)"], cnd: ["—", "—", "공시에 기재 없음", "이사회 승인 후 확정(신규)"],
+    miss: ["금액·기한·근거 문서가 모두 없습니다. 1차 출처 확인 전까지 보류합니다.", "IR 자료는 공시가 아닙니다. 금액이 법적 확정치인지 알 수 없습니다.", "발주 일정과 공급사 선정 방식이 공시에 기재되지 않았습니다.", "정정 뒤에도 발주 일정은 공시에 없습니다. 이사회 승인 시점이 새 선행 지표입니다."],
+    diff: [["금액", "2,400억", "1,860억", "−22.5%"], ["완료", "2027-06-30", "2027-12-31", "+6개월"], ["조건", "없음", "이사회 승인 후 확정", "신규"]],
+    pr: [["A일보", "발주 규모 2배 전망", "빗나감"], ["B경제", "후공정 증설 공시 임박", "적중"], ["C업계지", "IR 직후 정정 가능성", "적중"], ["D블로그", "연내 발주 시작", "진행 중"]] },
+  { n: "나라장터 반도체 장비 사전규격", short: "장비 입찰", topic: [.88, .10, .45, .02],
+    st: [{ k: "보도", t: "12-08 08:40", s: "언론 보도(2차) · 문서번호 없음" }, { k: "사전규격", t: "12-08 14:20", s: "나라장터 · 사전규격 R26BK0001" }, { k: "입찰공고", t: "12-12 10:00", s: "나라장터 · 공고 20261212-001" }, { k: "정정공고", t: "12-15 17:30", s: "나라장터 · 공고 20261212-001-01(정정)", cor: 1 }],
+    amt: ["미표기", "18.0억", "18.0억", "16.5억"], due: ["미표기", "의견접수 12-14", "입찰마감 12-19", "입찰마감 12-26"], lim: ["—", "중소기업자간 경쟁(예정)", "중소기업자간 경쟁", "제한 없음(일반경쟁)"], cnd: ["—", "—", "직접생산확인 필수", "직접생산확인 필수"],
+    miss: ["문서번호와 금액이 없습니다. 사전규격이 공개되기 전까지 보류합니다.", "사전규격은 확정이 아닙니다. 입찰공고가 이어지기 전까지 금액이 바뀔 수 있습니다.", "낙찰 결과는 7일 조회 제한이 있어 낙찰 조인 시점이 정해져야 합니다.", "정정으로 참가 범위가 넓어졌습니다. 기존 경쟁자 수 가정은 맞지 않습니다."],
+    diff: [["금액", "18.0억", "16.5억", "−8.3%"], ["마감", "12-19", "12-26", "+7일"], ["참가", "중소기업자간 경쟁", "제한 없음", "확대"]],
+    pr: [["E매체", "입찰 규모 30억 이상", "빗나감"], ["F신문", "중소기업 전용 유지", "빗나감"], ["G업계지", "마감 연기 가능성", "적중"]] },
+  { n: "소재 수출 관리 고시 개정", short: "수출 고시", topic: [.55, .62, .40, .05],
+    st: [{ k: "보도", t: "12-05 08:30", s: "언론 보도(2차) · 품목 범위 미표기" }, { k: "입법예고", t: "12-06 10:00", s: "정책브리핑 · 입법예고 2026-1204" }, { k: "고시 확정", t: "12-11 15:00", s: "관보 · 고시 제2026-211호" }, { k: "정정 고시", t: "12-16 09:30", s: "관보 · 고시 제2026-211호(정정)", cor: 1 }],
+    amt: ["미표기", "12개 품목", "12개 품목", "9개 품목"], due: ["미표기", "시행 2027-01-15", "시행 2027-01-15", "시행 2027-03-01"], lim: ["—", "수출 허가 필요", "수출 허가 필요", "일부 품목 신고 전환"], cnd: ["—", "—", "전략물자 판정 필수", "개정 전 계약분 경과 6개월"],
+    miss: ["대상 품목과 시행일이 없습니다. 입법예고 전까지 보류합니다.", "예고안은 확정이 아닙니다. 의견 수렴 뒤 품목이 바뀔 수 있습니다.", "경과 규정이 고시에 없어 기존 계약분 처리가 불분명합니다.", "품목이 줄고 일부는 신고로 바뀌었습니다. 기존 허가 신청 계획을 다시 봐야 합니다."],
+    diff: [["품목", "12개", "9개", "−3개"], ["시행", "2027-01-15", "2027-03-01", "+45일"], ["허가", "전부 허가", "일부 신고", "완화"]],
+    pr: [["H일보", "전 품목 허가 유지", "빗나감"], ["I경제", "시행일 연기", "적중"], ["J블로그", "대상 품목 축소", "적중"]] },
+  { n: "2차전지 양극재 공급망 투자", short: "양극재 투자", topic: [.20, .94, .50, .03],
+    st: [{ k: "보도", t: "12-04 10:20", s: "업계 보도(2차) · 투자 규모 추정" }, { k: "DART 공시", t: "12-06 16:10", s: "DART · rcept 20261206000210" }, { k: "공급계약", t: "12-08 11:00", s: "업계 RSS · 장기 공급 계약 안내" }, { k: "정정 공시", t: "12-14 15:20", s: "DART · rcept 20261214000377(정정)", cor: 1 }],
+    amt: ["추정 1조", "8,200억", "8,200억", "7,400억"], due: ["미표기", "2028-12", "2028-12", "2029-06"], lim: ["—", "해당 없음", "해당 없음", "해당 없음"], cnd: ["—", "—", "양극재 공급 계약 별도", "환경영향평가 통과 후 착공"],
+    miss: ["투자 규모가 추정치입니다. 공시 전까지 보류합니다.", "착공 시점과 공급 물량이 공시에 없습니다.", "공급 계약 단가와 기간이 공개되지 않았습니다.", "정정으로 규모와 완공 시점이 바뀌었습니다. 착공 조건이 새로 붙었습니다."],
+    diff: [["금액", "8,200억", "7,400억", "−9.8%"], ["완공", "2028-12", "2029-06", "+6개월"], ["조건", "없음", "환경영향평가 후 착공", "신규"]],
+    pr: [["K일보", "1조 투자 확정", "빗나감"], ["L경제", "2028년 양산", "빗나감"], ["M업계지", "장기 공급 계약 동반", "적중"]] },
+  { n: "공정 장비 표준 개정", short: "장비 표준", topic: [.70, .30, .25, .08],
+    st: [{ k: "보도", t: "12-07 09:00", s: "업계 보도(2차) · 개정 예정" }, { k: "초안 공개", t: "12-09 14:00", s: "업계 RSS · 표준 v2.1 초안" }, { k: "의견 수렴", t: "12-13 10:00", s: "업계 RSS · 의견 접수 공고" }, { k: "개정 확정", t: "12-17 13:30", s: "업계 RSS · 표준 v2.1 확정" }],
+    amt: ["해당 없음", "해당 없음", "해당 없음", "해당 없음"], due: ["미표기", "의견 접수 12-20", "의견 접수 12-20", "적용 2027-04-01"], lim: ["—", "—", "—", "신규 장비부터 적용"], cnd: ["—", "초안, 변경 가능", "의견 반영 전", "v2.1 적용"],
+    miss: ["개정 범위가 없습니다. 초안 공개 전까지 보류합니다.", "초안은 확정이 아닙니다.", "의견 반영 결과가 공개되지 않았습니다.", "기존 설비 적용 유예 여부가 확정 문서에 없습니다."],
+    diff: [["상태", "초안 v2.1", "확정 v2.1", "확정"], ["적용", "미정", "2027-04-01", "신규"], ["대상", "전체", "신규 장비", "범위 축소"]],
+    pr: [["N매체", "기존 설비 소급 적용", "빗나감"], ["O블로그", "연내 확정", "적중"], ["P업계지", "의견 수렴 연장", "모름"]] },
+  { n: "낙찰 계약 정정 이력", short: "낙찰 계약", topic: [.60, .50, .85, .04],
+    st: [{ k: "보도", t: "12-02 09:40", s: "언론 보도(2차) · 계약 규모 미표기" }, { k: "입찰공고", t: "12-05 10:00", s: "나라장터 · 유지보수 입찰공고" }, { k: "낙찰 공시", t: "12-10 17:00", s: "DART · 단일판매·공급계약 체결" }, { k: "정정 공시", t: "12-15 16:40", s: "DART · 단일판매·공급계약(정정)", cor: 1 }],
+    amt: ["미표기", "9.4억", "8.9억", "8.2억"], due: ["미표기", "납기 2027-03", "납기 2027-03", "납기 2027-05"], lim: ["—", "일반경쟁", "일반경쟁", "일반경쟁"], cnd: ["—", "—", "직접생산확인 필수", "계약 변경 승인 필요"],
+    miss: ["계약 규모가 없습니다. 입찰공고 전까지 보류합니다.", "예정가격이라 낙찰 금액과 다를 수 있습니다.", "낙찰 금액과 공시 금액을 따로 대조해야 합니다.", "금액이 두 번 내려갔습니다. 계약변경 승인이 새 변수입니다."],
+    diff: [["금액", "8.9억", "8.2억", "−7.9%"], ["납기", "2027-03", "2027-05", "+2개월"], ["조건", "없음", "계약 변경 승인", "신규"]],
+    pr: [["Q일보", "낙찰 10억 이상", "빗나감"], ["R경제", "납기 연장", "적중"], ["S업계지", "추가 정정", "진행 중"]] }
+];
+const PRIM = [
+  ["dart", 0, "시설투자 결정(자율공시) · 후공정 설비 2,400억", "12-04", .98, .62, .22, 0],
+  ["dart", 0, "주요사항보고서 · 이사회 결의", "12-04", .97, .55, .20, 0],
+  ["dart", 0, "시설투자 정정공시 · 1,860억(−22.5%)", "12-09", .98, .92, .88, 1],
+  ["g2b", 1, "사전규격 R26BK0001 · 반도체 장비 도입", "12-08", .95, .70, .20, 0],
+  ["g2b", 1, "입찰공고 20261212-001", "12-12", .95, .58, .22, 0],
+  ["g2b", 1, "입찰공고 질의회신 · 직접생산확인 범위", "12-13", .94, .48, .26, 0],
+  ["g2b", 1, "정정공고 20261212-001-01 · 마감 12-26", "12-15", .95, .90, .86, 1],
+  ["gov", 2, "소재 수출관리 고시 개정안 입법예고", "12-06", .92, .76, .30, 0],
+  ["gov", 2, "전략물자 수출입 고시 제2026-211호", "12-11", .93, .64, .34, 0],
+  ["dart", 3, "신규시설투자 · 양극재 공장 8,200억", "12-06", .97, .80, .24, 0],
+  ["dart", 3, "단일판매·공급계약 · 양극재 장기 공급", "12-08", .97, .58, .22, 0],
+  ["ind", 3, "업계 RSS · 배터리 소재 수급 안내", "12-08", .78, .50, .18, 0],
+  ["ind", 4, "공정 장비 표준 개정 초안 v2.1 공개", "12-09", .78, .66, .20, 0],
+  ["dart", 5, "단일판매·공급계약 · 낙찰 계약 체결", "12-10", .97, .60, .30, 0],
+  ["dart", 5, "단일판매·공급계약 정정(8.9억→8.2억)", "12-15", .98, .88, .80, 1],
+  ["dart", 5, "분기보고서 주석 · 계약부채 변동", "12-12", .96, .42, .52, 0],
+  ["g2b", 5, "낙찰결과 공고 · 장비 유지보수", "12-10", .95, .54, .28, 0],
+  ["g2b", 5, "계약변경 공고 · 납기 연장", "12-14", .95, .66, .44, 0]
+];
+const MEDIA = ["A일보", "B경제", "C뉴스", "D신문", "E일렉", "F투데이", "G타임스", "H데일리"];
+const PH = ["전망", "업계 반응", "수혜 기대", "시장 관심 집중", "관계자 발언", "분석", "다시 부각", "알아야 할 3가지"];
+const PRP = ["협약 체결", "기술 소개", "홍보 영상 공개", "행사 개최"];
+const DOCS = [];
+(function build() {
+  const rnd = mulberry32(20261218);
+  PRIM.forEach((p, i) => {
+    const top = EV[p[1]].topic.map(v => clamp(v + (rnd() - .5) * .14, 0, 1));
+    DOCS.push({ id: i, kind: p[0], prim: true, ev: p[1], title: p[2], src: KIND[p[0]], t: p[3], a1: p[4], a2: p[5], a4: p[6], top, cor: !!p[7], cos: .58 + rnd() * .2, jit: rnd() });
+  });
+  const cum = [.28, .50, .60, .80, .86, 1];
+  for (let i = 18; i < 120; i++) {
+    const pr = i >= 96, r = rnd(), ev = cum.findIndex(c => r < c), u = rnd();
+    const cos = pr ? (u < .7 ? .80 + .19 * rnd() : .45 + .3 * rnd()) : (u < .86 ? .80 + .19 * rnd() : .55 + .24 * rnd());
+    const top = EV[ev].topic.map(v => clamp(v * (.55 + .3 * rnd()) + .12 * rnd(), 0, 1));
+    const day = 2 + Math.floor(rnd() * 14);
+    DOCS.push({ id: i, kind: pr ? "pr" : "rehash", prim: false, ev, cor: false, cos, jit: rnd(),
+      a1: pr ? .12 + .16 * rnd() : .24 + .2 * rnd(), a2: clamp(1 - cos + .1 * rnd() - .02, 0, 1), a4: .05 + .2 * rnd(), top,
+      title: pr ? "[보도자료] " + EV[ev].short + " " + PRP[Math.floor(rnd() * PRP.length)] : EV[ev].short + " " + PH[Math.floor(rnd() * PH.length)],
+      src: pr ? "보도자료 배포" : MEDIA[Math.floor(rnd() * MEDIA.length)], t: "12-" + String(day).padStart(2, "0") });
+  }
+})();
+const PRESETS = [[.70, .55, .90, .30], [.60, .50, .90, .20], [.80, .40, .30, .95]];
+const LENS = [
+  { n: "반도체 영업", spec: "역할: 반도체 장비 영업. 우선순위: 발주 규모·일정·공급사 선정 방식. 억제: 채용·홍보 기사. 출력: 의미 1줄, 질문 1개, 행동 1개. 근거 없는 수치는 보류." },
+  { n: "2차전지 취준", spec: "역할: 2차전지 직무 취업 준비. 우선순위: 관심 기업의 투자·채용 신호. 억제: 타 산업 공시. 출력: 의미 1줄, 질문 1개, 행동 1개." },
+  { n: "리스크 감사", spec: "역할: 재무·리스크 감사. 우선순위: 정정 이력·주석 불일치·조건 변경. 억제: 홍보성 보도. 출력: 의미 1줄, 질문 1개, 행동 1개. 정정 diff 필수 첨부." },
+  { n: "직접 조절", spec: "" }
+];
+const stepLabels = () => ["01 유입 " + M.active, "02 병합", "03 사건 원장", "04 정정 Δ"];
+const FLT = [["all", "전체", () => true], ["dart", "DART", d => d.kind === "dart"], ["g2b", "나라장터", d => d.kind === "g2b"], ["pol", "정책/RSS", d => d.kind === "gov" || d.kind === "ind"], ["re", "재탕 기사", d => !d.prim]];
+const ST_LAB = { "in": "유입", merged: "병합", left: "남음", ok: "확정", hold: "보류", out: "제외", skip: "건너뜀" };
+
+/* ---------- state ---------- */
+const S = { step: 1, axis: 0, lens: 0, topicLens: 0, w: PRESETS[0].slice(), src: { dart: true, g2b: true, pol: true, ind: true }, fb: {}, sel: 2, flt: "all", evSel: 0, stage: 3, mask: false, day: 1, impactK: -1 };
+let M = null, M4 = null, flashed = false;
+
+/* ---------- engine ---------- */
+function evalStep(step, w) {
+  w = w || S.w;
+  let pos = 0, neg = 0; w.forEach(v => { if (v > 0) pos += v; else neg += v; });
+  const rng = pos - neg, tl = S.topicLens;
+  const docs = DOCS.map(d => {
+    const act = !d.prim || S.src[SRCMAP[d.kind]];
+    const pre = d.cor && step < 4;
+    const a = [d.a1, pre ? d.a2 * .5 : d.a2, d.top[tl], pre ? .2 : d.a4];
+    const raw = w[0] * a[0] + w[1] * a[1] + w[2] * a[2] + w[3] * a[3];
+    const s = rng > 0 ? (raw - neg) / rng : .5;
+    const dup = d.prim ? 0 : clamp((d.cos - .6) / .4, 0, 1);
+    const fin = clamp(s * (1 - DUP_DAMP * dup) + (S.fb[d.ev] || 0) * FB_BIAS, 0, 1);
+    const merged = !d.prim && d.cos >= MERGE_COS;
+    let st;
+    if (!act) st = "skip"; else if (step === 1) st = "in"; else if (merged) st = "merged"; else if (step === 2) st = "left"; else st = fin >= CUT_HIGH ? "ok" : fin >= CUT_LOW ? "hold" : "out";
+    return { d, act, a, s, dup, fin, st, kept: st === "in" || st === "left" || st === "ok" || st === "hold" };
+  });
+  const act = docs.filter(x => x.act), kept = act.filter(x => x.kept);
+  const evs = EV.map((e, i) => {
+    const pd = kept.filter(x => x.d.prim && x.d.ev === i);
+    const sc = pd.length ? .6 * Math.max(...pd.map(x => x.fin)) + .4 * pd.reduce((q, x) => q + x.fin, 0) / pd.length : null;
+    return { e: i, score: sc, n: pd.length };
+  });
+  const order = evs.filter(x => x.score !== null).sort((p, q) => q.score - p.score || p.e - q.e).map(x => x.e);
+  const rankOf = EV.map(() => 99); order.forEach((e, r) => { rankOf[e] = r; });
+  const signal = kept.filter(x => x.d.prim && (step < 3 || x.st === "ok")).length;
+  const nOk = kept.filter(x => x.st === "ok").length, nHold = kept.filter(x => x.st === "hold").length;
+  const nEv = order.length, corr = kept.filter(x => x.d.cor).length;
+  let tok;
+  if (step <= 2) tok = kept.length * AVG_DOC_TOKENS;
+  else { tok = nEv * LEDGER_TOK + nOk * FACT_TOK + nHold * HOLD_TOK + CARTRIDGE_BUDGET_TOK; if (step === 4) tok += corr * CORR_TOK; }
+  const base = act.length * AVG_DOC_TOKENS;
+  const sw = kept.reduce((q, x) => q + x.fin, 0);
+  const match = sw > 0 ? Math.min(MATCH_CAP, 100 * kept.reduce((q, x) => q + x.fin * x.a[2], 0) / sw) : 0;
+  const newDocs = kept.filter(x => x.a[1] >= NEW_CUT).length;
+  const pool = kept.length ? kept : docs;
+  const mean = k => pool.reduce((q, x) => q + x.a[k], 0) / pool.length;
+  return { step, docs, active: act.length, remaining: kept.length, signal, ratio: kept.length ? signal / kept.length : 0, tok, base, save: base ? 1 - tok / base : 0, match, evs, order, rankOf, nEv, corr, newDocs,
+    merged: docs.filter(x => x.st === "merged").length, nOk, nHold, mean: [0, 1, 2, 3].map(mean), dupMean: pool.reduce((q, x) => q + x.dup, 0) / pool.length, neg, rng };
+}
+function dayModel(m) {
+  const out = []; let gc = 0, mc = 0;
+  DAY_IN.forEach((inflow, i) => {
+    const mem = 1 - MEM_DECAY * i, f = inflow / (m.active || 1);
+    const kept = m.remaining * f * mem;
+    const gen = inflow * AVG_DOC_TOKENS, mg = (m.tok - CARTRIDGE_BUDGET_TOK) * f * mem + CARTRIDGE_BUDGET_TOK;
+    gc += gen; mc += mg;
+    const nf = m.newDocs * f;
+    out.push({ inflow, kept, gen, mg, gc, mc, newGen: inflow ? nf / inflow : 0, newMg: kept ? Math.min(1, nf / kept) : 0 });
+  });
+  return out;
+}
+function recompute() {
+  const t0 = performance.now();
+  const prev = M ? M.rankOf.slice() : null;
+  M = evalStep(S.step); M4 = S.step === 4 ? M : evalStep(4);
+  M.days = dayModel(M4); M.prev = prev;
+  fieldDirty = true; setTargets(false);
+  renderAll();
+  M.ms = performance.now() - t0;
+  const k = $("#kMs"); if (k) { k.textContent = f1(M.ms) + " ms"; k.className = M.ms > INTERACTION_BUDGET_MS ? "bad" : ""; }
+}
+
+/* ---------- render: 1 ---------- */
+function repOrder() {
+  const g = ["dart", "g2b", "gov", "rehash", "pr", "ind"].map(k => DOCS.filter(d => d.kind === k)); const o = [];
+  for (let i = 0; o.length < DOCS.length; i++) g.forEach(a => { if (a[i]) o.push(a[i]); });
+  return o;
+}
+const REP = repOrder();
+function renderDocs() {
+  $("#chips").innerHTML = FLT.map(([id, lab, fn]) => `<button class="pill" data-flt="${id}" aria-pressed="${S.flt === id}">${lab}<small>${DOCS.filter(fn).length}</small></button>`).join("");
+  const fn = FLT.find(f => f[0] === S.flt)[2];
+  const list = (S.flt === "all" ? REP : DOCS).filter(fn);
+  let rows = list.slice(0, 16);
+  const sd = DOCS[S.sel];
+  if (!rows.includes(sd)) { rows = [sd, ...list.filter(d => d !== sd).slice(0, 15)]; }
+  $("#tbody").innerHTML = rows.map(d => { const r = M.docs[d.id]; const cls = r.st === "ok" ? "ok" : r.st === "hold" ? "wait" : r.st === "skip" || r.st === "out" ? "bad" : r.st === "merged" ? "mut" : "";
+    return `<tr class="r" tabindex="0" data-doc="${d.id}" aria-selected="${d.id === S.sel}"><td class="k">${KIND[d.kind]}</td><td class="t">${d.title}</td><td class="k">${d.prim ? "1차 · " + d.t : d.src}</td><td class="n">${f2(r.fin)}</td><td class="${cls}">${ST_LAB[r.st]}</td></tr>`; }).join("");
+  const nf = DOCS.filter(fn).length;
+  $("#tblCount").textContent = `표시 ${rows.length} · 필터 ${nf} · 전체 120`;
+  $("#tblNote").textContent = `현재 단계(${stepLabels()[S.step - 1]}): 남은 문서 ${M.remaining}건 · 병합 ${M.docs.filter(x => x.st === "merged").length}건 · 건너뜀 ${M.docs.filter(x => x.st === "skip").length}건`;
+  const r = M.docs[S.sel], d = r.d;
+  const ax = [0, 1, 2, 3].map(k => {
+    const v = r.a[k], c = `var(${AXCOL[k]})`, contrib = S.w[k] * v;
+    return `<div class="axis"><div class="lab"><span>${AXN[k]}</span><span>${f2(v)}</span></div>
+      <div class="rb" style="background:linear-gradient(90deg,var(--bg2),${c})"><i class="mn" style="left:${pct(M.mean[k])}%"></i><i class="tk" style="left:${pct(v)}%"></i></div>
+      <div class="sub">평균 ${f2(M.mean[k])} · 가중치 ${S.w[k] >= 0 ? "+" : ""}${f2(S.w[k])} · 기여 ${contrib >= 0 ? "+" : ""}${f2(contrib)}</div></div>`; }).join("");
+  $("#insp").innerHTML = `<h3><span>선택한 문서</span><span class="mono">#${d.id + 1}</span></h3><h4>${d.title}</h4>
+    <p class="small" style="margin:6px 0 0">${d.prim ? d.src : KIND[d.kind] + " · " + d.src} · ${d.t} · 사건 「${EV[d.ev].n}」 · cos ${f2(d.cos)}</p>
+    ${ax}
+    <p class="small">정렬 점수 <b style="color:var(--ink)">${f2(r.fin)}</b> · 상태 <b class="${r.st === "ok" ? "ok" : r.st === "hold" ? "wait" : ""}">${ST_LAB[r.st]}</b></p>`;
+}
+
+/* ---------- render: 2 ---------- */
+function renderNet() {
+  const sd = M.docs[S.sel];
+  const ys = [40, 110, 180, 250], ox = 372, oy = 145;
+  let g = "";
+  [0, 1, 2, 3].forEach(k => {
+    const w = S.w[k], neg = w < 0, col = neg ? "var(--ac)" : "var(--teal)", sw = (1.5 + Math.abs(w) * 12).toFixed(1);
+    const x1 = 150, y1 = ys[k], mx = 262, my = y1 + (oy - y1) * .5;
+    g += `<g class="ln" data-k="${k}" tabindex="0" role="button" aria-label="${WN[k]} ${f2(w)} 선택"><line class="hit" x1="${x1}" y1="${y1}" x2="${ox - 36}" y2="${oy}"/><line x1="${x1}" y1="${y1}" x2="${ox - 36}" y2="${oy}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" opacity="${S.impactK === k ? 1 : .8}"/>
+      <rect x="${mx - 24}" y="${my - 10}" width="48" height="20" rx="4" fill="var(--sf)" stroke="${S.impactK === k ? "var(--ink)" : "var(--line)"}"/><text class="lbl" x="${mx}" y="${my + 4}" text-anchor="middle" style="fill:${col}">${w >= 0 ? "+" : "−"}${Math.abs(w).toFixed(2)}</text></g>`;
+    g += `<rect x="6" y="${ys[k] - 20}" width="144" height="40" rx="6" fill="var(--bg)" stroke="var(--line)"/><text x="14" y="${ys[k] - 4}" class="lbl">${WN[k]}</text><text x="14" y="${ys[k] + 12}" style="fill:var(--ink2)">선택 문서 ${f2(sd.a[k])}</text>`;
+  });
+  g += `<circle cx="${ox}" cy="${oy}" r="36" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/><text x="${ox}" y="${oy - 4}" text-anchor="middle" class="lbl">정렬 점수</text><text x="${ox}" y="${oy + 14}" text-anchor="middle" style="font:600 16px var(--mono)">${f2(sd.fin)}</text>`;
+  $("#net").innerHTML = g;
+  $("#netScore").textContent = `문서 #${S.sel + 1} → ${f2(sd.fin)}`;
+  if (!$("#w0")) $("#sliders").innerHTML = [0, 1, 2, 3].map(k => `<div class="sl"><label for="w${k}">${WN[k]}</label><input type="range" id="w${k}" data-k="${k}" min="-1" max="1" step="0.05" value="${S.w[k]}"><output id="wo${k}"></output></div>`).join("");
+  [0, 1, 2, 3].forEach(k => { const el = $("#w" + k); if (+el.value !== S.w[k]) el.value = S.w[k]; $("#wo" + k).textContent = (S.w[k] >= 0 ? "+" : "") + f2(S.w[k]); });
+  $("#impact").textContent = S.impactK < 0 ? "선을 누르면 그 가중치가 순위에 준 영향이 여기에 표시됩니다." : impactText(S.impactK);
+}
+function impactText(k) {
+  const w0 = S.w.slice(); w0[k] = 0;
+  const m0 = evalStep(S.step, w0);
+  let best = -1, bd = 0;
+  EV.forEach((e, i) => { if (M.rankOf[i] === 99 || m0.rankOf[i] === 99) return; const dlt = Math.abs(m0.rankOf[i] - M.rankOf[i]); if (dlt > bd) { bd = dlt; best = i; } });
+  const nm = WN[k].split(" ")[0];
+  if (best < 0) return `${nm}을 0으로 두어도 사건 순위는 그대로입니다. 문서 점수만 달라집니다.`;
+  const a = M.rankOf[best] + 1, b = m0.rankOf[best] + 1;
+  return `${nm}을 0으로 두면 「${EV[best].n}」이 ${a}위에서 ${b}위로 ${b > a ? "내려갑니다" : "올라갑니다"}. 이 가중치가 가장 크게 바꾸는 사건입니다.`;
+}
+function renderCarts() {
+  $("#carts").innerHTML = LENS.map((l, i) => `<button class="pill" data-lens="${i}" aria-pressed="${S.lens === i}">${l.n}</button>`).join("");
+  $("#lensline").textContent = `적용 중: ${lensName()} · 업무 일치 축은 「${LENS[S.topicLens].n}」 기준으로 계산합니다.`;
+  $("#steps").innerHTML = stepLabels().map((s, i) => `<button class="pill" data-step="${i + 1}" aria-pressed="${S.step === i + 1}">[${s}]</button>`).join("");
+  $("#axes").innerHTML = ["유사도 vs 신규성", "출처 신뢰 vs 업무 일치"].map((s, i) => `<button class="pill" data-axis="${i}" aria-pressed="${S.axis === i}">${s}</button>`).join("");
+}
+const lensName = () => S.lens === 3 ? "직접 조절" : LENS[S.lens].n;
+function renderKpi() {
+  const k = (t, v, s, id) => `<div class="card kpi"><dt>${t}</dt><dd ${id ? `id="${id}"` : ""}>${v}</dd><div class="s">${s}</div></div>`;
+  $("#kpis").innerHTML = k("남은 문서", n0(M.remaining) + "건", `${n0(M.active)}건 중 · 병합 ${M.merged}건`, "kRem") + k("유효 신호비", f1(M.ratio * 100) + "%", `1차 출처 ${M.signal}건 / ${M.remaining}건`, "kSig") +
+    k("절감 토큰", f1(M.save * 100) + "%", `${n0(M.tok)} / ${n0(M.base)} 토큰`, "kTok") + k("매칭률", f1(M.match) + "%", `상한 ${MATCH_CAP}% · 렌즈 ${lensName()}`, "kMatch") + k("재계산", "—", `응답 상한 ${INTERACTION_BUDGET_MS}ms`, "kMs");
+  $("#cvStat").textContent = `${stepLabels()[S.step - 1]} · 남은 ${M.remaining}건`;
+  $("#poolN").textContent = M.remaining;
+  $("#rkTitle").textContent = `상위 사건 ${Math.min(5, M.nEv)}개`;
+  const ranks = M.order.slice(0, 5);
+  $("#ranks").innerHTML = ranks.map((e, r) => { const dl = M.prev && M.prev[e] !== 99 ? M.prev[e] - r : 0;
+    return `<button class="rk" data-ev="${e}" aria-pressed="${S.evSel === e}"><span class="mono">${r + 1}</span><span class="dl ${dl > 0 ? "ok" : dl < 0 ? "bad" : "mut"}">${dl > 0 ? "▲" + dl : dl < 0 ? "▼" + -dl : "·"}</span><span>${EV[e].n}</span><span class="bar2"><i style="width:${pct(M.evs[e].score)}%"></i></span><span class="sc">${f2(M.evs[e].score)}</span></button>`; }).join("") || `<p class="small">수집된 1차 출처가 없습니다.</p>`;
+  $("#rkNote").textContent = `사건 ${M.nEv}개 · 직전 조작 대비 순위 변화`;
+}
+function renderLegend() {
+  const n = st => M.docs.filter(x => x.st === st).length;
+  $("#legend").innerHTML = `<span><i style="background:var(--gold)"></i>1차 출처</span><span><i style="background:var(--ink2);opacity:.6"></i>재탕 기사</span><span><i style="background:var(--ink2);opacity:.3"></i>홍보</span><span><i style="border:2px solid var(--teal)"></i>확정 ${n("ok")}</span><span>보류 ${n("hold")}</span><span>제외 ${n("out") + n("merged")}</span><span><i style="border:2px solid var(--ac)"></i>정정 ${M.step === 4 ? M.corr : 0}</span>`;
+}
+
+/* ---------- render: 3 ---------- */
+function renderTower() {
+  const cnt = id => M.docs.filter(x => x.d.prim && SRCMAP[x.d.kind] === id && x.act).length, tot = id => DOCS.filter(d => d.prim && SRCMAP[d.kind] === id).length;
+  const off = SRCS.filter(s => !S.src[s.id]);
+  $("#srcs").innerHTML = SRCS.map(s => { const on = S.src[s.id], first = DOCS.find(d => d.prim && SRCMAP[d.kind] === s.id);
+    return `<div class="src"><div class="src-h"><span class="src-n">${s.n}</span><span class="chip ${on ? "ok" : "bad"}">${on ? "정상" : "지연 · 건너뜀"}</span></div>
+      <div class="src-d">${s.sub}<br>수집 ${on ? cnt(s.id) : 0} / ${tot(s.id)}건${on ? "" : ` · ${FETCH_TIMEOUT_SEC}초 제한 초과`}</div>
+      <div class="src-d" style="color:var(--ink)">${on ? "최근: " + first.title : "이번 브리핑에서 제외"}</div>
+      <button class="sw" role="switch" aria-checked="${!on}" data-src="${s.id}"><span class="k"></span><span>장애 시뮬레이션</span></button></div>`; }).join("");
+  const got = M.docs.filter(x => x.d.prim && x.act).length;
+  $("#srcN").textContent = `수집 ${got}/18건`;
+  $("#srcsum").innerHTML = off.length ? `<b class="bad">${off.length}개 출처 건너뜀</b> — ${off.map(s => s.n).join(", ")}. 나머지 ${4 - off.length}개 출처 ${got}건으로 브리핑을 이어 갑니다.` : `4개 출처 모두 정상 · 1차 문서 ${got}건으로 브리핑합니다.`;
+  $("#evchips").innerHTML = EV.map((e, i) => `<button class="pill" data-ev="${i}" aria-pressed="${S.evSel === i}">${e.n}</button>`).join("");
+  const ev = EV[S.evSel], st = S.stage, rk = M.rankOf[S.evSel];
+  $("#evRank").textContent = rk === 99 ? "수집 없음" : `${rk + 1}위 · ${f2(M.evs[S.evSel].score)}`;
+  $("#tl").innerHTML = ev.st.map((s, i) => `<li><button data-stage="${i}" class="${i < st ? "done" : i === st ? "cur done" : "fut"} ${s.cor ? "cor" : ""}" aria-pressed="${i === st}"><span class="k">${s.k}</span><span class="t">${s.t}</span></button></li>`).join("");
+  const cor = !!ev.st[st].cor;
+  $("#stale").innerHTML = rk === 99 ? `<div class="warnbox">이 사건의 1차 출처가 모두 건너뜀 상태입니다. 마지막으로 받은 원장만 표시합니다.</div>` : cor ? `<div class="warnbox">이전 판단 ${st}건이 정정으로 갱신되었습니다.</div>` : "";
+  let dr;
+  if (st === 3 && ev.diff) dr = ev.diff.map(r => `<div class="r"><span>${r[0]}</span><span><del>${r[1]}</del> → <ins>${r[2]}</ins></span><span class="${cor ? "bad" : ""}">${r[3]}</span></div>`);
+  else if (st === 0) dr = [`<div class="r"><span>—</span><span>첫 도착 문서입니다. 비교할 이전 값이 없습니다.</span><span></span></div>`];
+  else { const F = [["금액", "amt"], ["기한", "due"], ["조건", "cnd"]]; dr = F.map(([l, k]) => ev[k][st] === ev[k][st - 1] ? null : `<div class="r"><span>${l}</span><span><del>${ev[k][st - 1]}</del> → <ins>${ev[k][st]}</ins></span><span>변경</span></div>`).filter(Boolean); if (!dr.length) dr = [`<div class="r"><span>—</span><span>직전 단계와 달라진 값이 없습니다.</span><span></span></div>`]; }
+  const dEl = $("#diff"); dEl.innerHTML = dr.join("");
+  if (cor && st === 3 && IMPACT_FLASH_ONCE && !flashed && S.flashOk) { dEl.classList.add("flash"); flashed = true; } else if (!cor) dEl.classList.remove("flash");
+  const ch = k => st > 0 && ev[k][st] !== ev[k][st - 1] ? " chg" : "";
+  $("#xr").innerHTML = `<caption>X-Ray · 열기 전 2초</caption><tr><th>금액</th><td class="v${ch("amt")}">${ev.amt[st]}</td></tr><tr><th>기한</th><td class="v${ch("due")}">${ev.due[st]}</td></tr><tr><th>참가제한</th><td class="v${ch("lim")}">${ev.lim[st]}</td></tr><tr><th>조건</th><td class="v${ch("cnd")}">${ev.cnd[st]}</td></tr><tr class="miss"><th>빠뜨린 것</th><td>${ev.miss[st]}</td></tr>`;
+  const sent = []; for (let k = 0; k <= st; k++) { const s = ev.st[k]; [`${s.k}(${s.t}) — ${s.s}.`, `금액 ${ev.amt[k]} · 기한 ${ev.due[k]} · 참가제한 ${ev.lim[k]} · 조건 ${ev.cnd[k]}.`, ev.miss[k]].forEach(t => sent.push({ t, nw: k === st })); }
+  const all = sent.reduce((q, x) => q + x.t.length, 0), shown = S.mask ? sent.filter(x => x.nw).reduce((q, x) => q + x.t.length, 0) : all;
+  $("#body").innerHTML = sent.map(x => `<p class="${x.nw ? "new" : "known"}" ${S.mask && !x.nw ? "hidden" : ""}>${x.t}</p>`).join("");
+  $("#maskBtn").textContent = S.mask ? "새 부분만 보는 중 · 전체 보기" : "이미 아는 부분 가리기";
+  $("#maskBtn").setAttribute("aria-pressed", S.mask);
+  $("#rdstat").textContent = `읽을 분량 ${n0(shown)}자 · 약 ${Math.ceil(shown / READ_CPS)}초 (전체 ${n0(all)}자 · 약 ${Math.ceil(all / READ_CPS)}초, 새 내용 ${pct(sent.filter(x => x.nw).reduce((q, x) => q + x.t.length, 0) / all)}%)`;
+  const tl = S.topicLens, lens = LENS[tl], amt = ev.amt[st], hi = rk !== 99 && rk <= 1;
+  const bestDoc = M.docs.filter(x => x.d.prim && x.d.ev === S.evSel).sort((p, q) => q.fin - p.fin)[0];
+  const meaning = [
+    st < 2 ? `${ev.short} 소식 — 공식 문서 확인 전이라 영업 대상으로 보기 이릅니다` : `${ev.short} ${amt} · ${ev.due[st]} — 장비 발주 후보로 ${hi ? "우선" : "관찰"} 대상${cor ? " (정정 반영)" : ""}`,
+    `관심 기업 신호와의 연관도 ${pct(ev.topic[1])}% — ${ev.topic[1] >= .6 ? "직접 관련" : "인접 산업 기록"}`,
+    `정정 ${st === 3 && cor ? 1 : 0}회 · ${amt} — 리스크 신호 ${bestDoc ? pct(bestDoc.a[3]) : 0}%`][tl];
+  const act = [st < 2 ? "1차 문서가 확정될 때까지 알림 유지" : cor ? "정정 전후 규모를 비교해 제안 규모 재산정" : "조건과 일정을 확인한 뒤 제안 초안 착수",
+    ev.topic[1] >= .6 ? "관심 기업 공급망과 대조 후 지원 우선순위에 반영" : "관심 기업 목록과 대조해 필요할 때만 알림",
+    cor ? "정정 diff를 원장에 연결하고 이전 판단을 갱신으로 표시" : "정정 감시 유지(역순 도착 대비)"][tl];
+  const q = [ev.miss[st], "내가 지원하는 기업의 공급망과 이어지는가?", "정정 전후 숫자와 조건이 주석과 일치하는가?"][tl];
+  const spec = S.lens === 3 ? `역할: 직접 조절(기준 ${lens.n}). 가중치 ${S.w.map(v => (v >= 0 ? "+" : "") + f2(v)).join(" / ")}. 출력: 의미 1줄, 질문 1개, 행동 1개.` : lens.spec;
+  const tk = Math.ceil(spec.length * TOK_PER_CHAR);
+  $("#cartName").textContent = `${lensName()} · ${ev.n}`;
+  $("#spec").textContent = spec;
+  $("#cartTok").textContent = `${tk} / ${CARTRIDGE_BUDGET_TOK} 토큰`;
+  $("#cart").innerHTML = `<h4>같은 공시, 이 렌즈로 보면</h4><ul><li><b>내 업무 의미</b>${meaning}</li><li><b>핵심 체크 질문</b>${q}</li><li><b>다음 행동</b>${act}</li></ul>`;
+  $("#fbnote").textContent = `「${ev.n}」 반영 누적 ${S.fb[S.evSel] > 0 ? "+" : ""}${S.fb[S.evSel] || 0} · 순위 ${rk === 99 ? "—" : rk + 1}위`;
+  const pr = ev.pr, c = r => pr.filter(x => x[2] === r).length;
+  $("#sbn").textContent = `적중 ${c("적중")} · 빗나감 ${c("빗나감")} · 진행 중 ${c("진행 중")}${c("모름") ? " · 모름 " + c("모름") : ""}`;
+  $("#sb").innerHTML = pr.map(x => `<tr><td>${x[0]}</td><td>${x[1]}</td><td class="${x[2] === "적중" ? "ok" : x[2] === "빗나감" ? "bad" : "mut"}">${x[2]}</td></tr>`).join("");
+}
+
+/* ---------- render: 4 ---------- */
+function drawChart(el, o) {
+  const W = 480, H = 270, L = 52, R = 16, T = 34, B = 36, pw = W - L - R, ph = H - T - B;
+  const X = i => L + i * pw / 6, Y = v => T + ph - v / o.max * ph;
+  let g = `<text class="ct" x="${L}" y="18">${o.title}</text>`;
+  for (let i = 0; i <= 4; i++) { const v = o.max * i / 4, y = Y(v); g += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="var(--line)"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${o.fmt(v)}</text>`; }
+  for (let i = 0; i < 7; i++) g += `<text x="${X(i)}" y="${H - 14}" text-anchor="middle">D${i + 1}</text>`;
+  const dx = X(S.day - 1);
+  g += `<line x1="${dx}" y1="${T}" x2="${dx}" y2="${T + ph}" stroke="var(--ink)" stroke-dasharray="4 4" opacity=".6"/>`;
+  o.series.forEach(s => {
+    g += `<polyline fill="none" stroke="${s.c}" stroke-width="2.2" stroke-linejoin="round" points="${s.v.map((v, i) => X(i) + "," + Y(v)).join(" ")}"/>`;
+    const v = s.v[S.day - 1], y = Y(v);
+    g += `<circle cx="${dx}" cy="${y}" r="5" fill="${s.c}" stroke="var(--sf)" stroke-width="2"/><text x="${dx + (S.day > 5 ? -9 : 9)}" y="${y + (s.dy || -9)}" text-anchor="${S.day > 5 ? "end" : "start"}" style="fill:${s.c};font-weight:600">${s.n} ${o.fmt(v)}</text>`;
+  });
+  el.innerHTML = g;
+}
+function renderDays() {
+  const D = M.days, i = S.day - 1, d = D[i];
+  $("#dayLab").textContent = `Day ${S.day} / 7`; $("#day").value = S.day;
+  const max = Math.ceil(D[6].gc / 1e5) * 1e5;
+  drawChart($("#chTok"), { title: "누적 입력 토큰 · 일반 앱 vs 망루", max, fmt: v => v >= 1e6 ? f1(v / 1e6) + "M" : Math.round(v / 1e3) + "k", series: [{ n: "일반", c: "var(--ink2)", v: D.map(x => x.gc), dy: -9 }, { n: "망루", c: "var(--teal)", v: D.map(x => x.mc), dy: -9 }] });
+  drawChart($("#chNew"), { title: "중복 제거 후 새 사실 비율", max: 1, fmt: v => Math.round(v * 100) + "%", series: [{ n: "일반", c: "var(--ink2)", v: D.map(x => x.newGen), dy: -9 }, { n: "망루", c: "var(--teal)", v: D.map(x => x.newMg), dy: 18 }] });
+  $("#dayread").innerHTML = `Day ${S.day}: 유입 ${n0(d.inflow)}건 · 망루가 읽는 문서 ${n0(d.kept)}건<br>누적 입력 토큰 일반 ${n0(d.gc)} · 망루 ${n0(d.mc)} (${f1(d.gc / d.mc)}배, 절감 ${f1((1 - d.mc / d.gc) * 100)}%)<br>새 사실 비율 일반 ${f1(d.newGen * 100)}% · 망루 ${f1(d.newMg * 100)}%`;
+  const R = Object.values(S.fb).reduce((q, v) => q + Math.max(0, v), 0), dt = S.day - 1;
+  const sN = Math.min(1, Math.exp(-.40 * dt) + BETA * R), sF = Math.min(1, Math.exp(-.05 * dt) + BETA * R);
+  $("#decay").textContent = `Day ${S.day} (Δt=${dt}일) · 보도 λ=0.40 → S=${f2(sN)} · 공시 λ=0.05 → S=${f2(sF)} · 강화 ${R}회`;
+}
+function renderAll() { renderDocs(); renderCarts(); renderNet(); renderKpi(); renderLegend(); renderTower(); renderDays(); }
+
+/* ---------- canvas ---------- */
+const cv = $("#cv"), ctx = cv.getContext("2d");
+let CW = 0, CH = 0, DPR = 1, DS = [], fieldDirty = true, visible = true, last = 0, hover = -1, C = {}, pulseT0 = -1, cents = [];
+const PAD = { l: 46, r: 14, t: 12, b: 34 }, BAND = 0.13;
+const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const off = document.createElement("canvas"); const GX = 64, GY = 40; off.width = GX; off.height = GY;
+function hex(c) { c = c.trim(); if (c[0] !== "#") return [128, 128, 128]; return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); }
+function refreshColors() { const s = getComputedStyle(document.documentElement), g = n => s.getPropertyValue(n).trim(); C = { sf: g("--sf"), ink: g("--ink"), ink2: g("--ink2"), line: g("--line"), teal: g("--teal"), ac: g("--ac"), gold: g("--gold"), bg2: g("--bg2"), tealRGB: hex(g("--teal")), fogRGB: hex(g("--ink2")) }; fieldDirty = true; }
+function resize() { const w = cv.parentElement.clientWidth; if (!w) return; DPR = window.devicePixelRatio || 1; CW = w; CH = Math.round(w * .62); cv.width = CW * DPR; cv.height = CH * DPR; cv.style.height = CH + "px"; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); fieldDirty = true; if (M) { setTargets(true); draw(performance.now()); } }
+const plotW = () => CW - PAD.l - PAD.r, plotH = () => CH - PAD.t - PAD.b, planeH = () => plotH() * (1 - BAND);
+const PX = nx => PAD.l + nx * plotW(), PY = ny => PAD.t + (1 - ny) * planeH(), BY = j => PAD.t + planeH() + 8 + j * (plotH() * BAND - 16);
+function plane(r) { return S.axis === 0 ? [clamp((r.d.cos - .4) / .6, 0, 1), r.a[1]] : [r.a[0], r.a[2]]; }
+function setTargets(snap) {
+  if (!CW || !M) return;
+  const base = M.docs.map(r => { const [nx, ny] = plane(r); return [PX(nx), PY(ny)]; });
+  const sum = EV.map(() => [0, 0, 0]);
+  M.docs.forEach((r, i) => { if (r.d.prim && r.act) { const s = sum[r.d.ev]; s[0] += base[i][0]; s[1] += base[i][1]; s[2]++; } });
+  cents = sum.map(s => s[2] ? [s[0] / s[2], s[1] / s[2]] : null);
+  M.docs.forEach((r, i) => {
+    let [x, y] = base[i];
+    if (S.step >= 2 && (r.st === "merged" || r.st === "out" || r.st === "skip")) y = BY(r.d.jit);
+    else if (S.step >= 3 && r.kept && cents[r.d.ev]) { x += (cents[r.d.ev][0] - x) * .35; y += (cents[r.d.ev][1] - y) * .35; }
+    const p = DS[i] || (DS[i] = { px: x, py: y });
+    p.tx = x; p.ty = y; if (snap || REDUCE) { p.px = x; p.py = y; }
+  });
+}
+function buildField() {
+  const im = off.getContext("2d").createImageData(GX, GY), m = M, w = S.w;
+  const fa = [.3, .5, 1, 1][S.step - 1];
+  for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) {
+    const nx = (i + .5) / GX, ny = 1 - (j + .5) / GY;
+    let a, dup;
+    if (S.axis === 0) { const cos = .4 + .6 * nx; a = [m.mean[0], ny, m.mean[2], m.mean[3]]; dup = clamp((cos - .6) / .4, 0, 1); }
+    else { a = [nx, m.mean[1], ny, m.mean[3]]; dup = m.dupMean; }
+    const raw = w[0] * a[0] + w[1] * a[1] + w[2] * a[2] + w[3] * a[3];
+    const s = m.rng > 0 ? (raw - m.neg) / m.rng : .5, v = clamp(s * (1 - DUP_DAMP * dup), 0, 1);
+    let rgb = C.tealRGB, al = 0;
+    if (v >= CUT_HIGH) al = .22 + .5 * (v - CUT_HIGH) / (1 - CUT_HIGH);
+    else if (v >= CUT_LOW) { rgb = C.fogRGB; al = .05 + .10 * (v - CUT_LOW) / (CUT_HIGH - CUT_LOW); }
+    const o = (j * GX + i) * 4; im.data[o] = rgb[0]; im.data[o + 1] = rgb[1]; im.data[o + 2] = rgb[2]; im.data[o + 3] = Math.round(255 * al * fa);
+  }
+  off.getContext("2d").putImageData(im, 0, 0); fieldDirty = false;
+}
+function draw(ts) {
+  if (!CW || !M) return;
+  if (fieldDirty) buildField();
+  ctx.clearRect(0, 0, CW, CH); ctx.fillStyle = C.sf; ctx.fillRect(0, 0, CW, CH);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(off, PAD.l, PAD.t, plotW(), planeH());
+  ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(PAD.l + .5, PAD.t + .5, plotW(), plotH());
+  ctx.globalAlpha = .6; ctx.fillStyle = C.bg2; ctx.fillRect(PAD.l + 1, PAD.t + planeH(), plotW() - 1, plotH() * BAND); ctx.globalAlpha = 1;
+  ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(PAD.l, PAD.t + planeH()); ctx.lineTo(PAD.l + plotW(), PAD.t + planeH()); ctx.stroke(); ctx.setLineDash([]);
+  ctx.font = "11px ui-monospace,Menlo,monospace"; ctx.fillStyle = C.ink2;
+  ctx.textAlign = "left"; ctx.fillText("제외 영역", PAD.l + 6, PAD.t + planeH() + 14);
+  ctx.textAlign = "center"; ctx.fillText(S.axis === 0 ? "유사도 (0.40 → 1.00)  →" : "출처 신뢰 (0 → 1)  →", PAD.l + plotW() / 2, CH - 10);
+  ctx.save(); ctx.translate(13, PAD.t + planeH() / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(S.axis === 0 ? "신규성 (변화량 Δ)  →" : "업무 일치  →", 0, 0); ctx.restore();
+  ctx.textAlign = "left";
+  if (S.step >= 3) { ctx.lineWidth = 1; ctx.strokeStyle = C.teal; ctx.globalAlpha = .22;
+    M.docs.forEach((r, i) => { if (r.kept && cents[r.d.ev] && DS[i]) { ctx.beginPath(); ctx.moveTo(DS[i].px, DS[i].py); ctx.lineTo(cents[r.d.ev][0], cents[r.d.ev][1]); ctx.stroke(); } });
+    ctx.globalAlpha = 1; ctx.fillStyle = C.ink;
+    cents.forEach((c, e) => { if (c && M.rankOf[e] !== 99) { ctx.beginPath(); ctx.arc(c[0], c[1], 3, 0, 6.2832); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = C.sf; ctx.strokeText("" + (e + 1), c[0] + 6, c[1] - 6); ctx.fillText("" + (e + 1), c[0] + 6, c[1] - 6); } }); }
+  const tnow = ts || performance.now();
+  M.docs.forEach((r, i) => {
+    const p = DS[i]; if (!p) return; const d = r.d, x = p.px, y = p.py;
+    const dead = r.st === "merged" || r.st === "out" || r.st === "skip";
+    ctx.globalAlpha = dead && S.step >= 2 ? .3 : 1;
+    ctx.beginPath(); ctx.arc(x, y, d.prim ? 5 : 3, 0, 6.2832);
+    if (d.kind === "pr") { ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.2; ctx.stroke(); }
+    else { ctx.fillStyle = d.prim ? C.gold : C.ink2; if (!d.prim) ctx.globalAlpha *= .6; ctx.fill(); }
+    ctx.globalAlpha = 1;
+    if (S.step >= 3 && r.st === "ok") { ctx.beginPath(); ctx.arc(x, y, (d.prim ? 5 : 3) + 2.5, 0, 6.2832); ctx.strokeStyle = C.teal; ctx.lineWidth = 1.5; ctx.stroke(); }
+    if (S.step === 4 && d.cor && r.act) {
+      ctx.strokeStyle = C.ac; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.2832); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 13, 0, 6.2832); ctx.stroke();
+      if (pulseT0 >= 0) { const q = (tnow - pulseT0) / PULSE_MS; if (q <= 1) { ctx.globalAlpha = 1 - q; ctx.beginPath(); ctx.arc(x, y, 13 + 22 * q, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1; } else pulseT0 = -1; } }
+    if (i === S.sel) { ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, (d.prim ? 5 : 3) + 6, 0, 6.2832); ctx.stroke(); }
+    if (i === hover) { ctx.strokeStyle = C.ink2; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, (d.prim ? 5 : 3) + 4, 0, 6.2832); ctx.stroke(); }
+  });
+}
+function frame(ts) {
+  requestAnimationFrame(frame);
+  if (!visible || !M || !CW) return;
+  const dt = Math.min(64, ts - last || 16); last = ts;
+  const k = REDUCE ? 1 : 1 - Math.exp(-dt / PARTICLE_TAU_MS);
+  DS.forEach(p => { p.px += (p.tx - p.px) * k; p.py += (p.ty - p.py) * k; });
+  draw(ts);
+}
+function hit(ev) {
+  const b = cv.getBoundingClientRect(), mx = ev.clientX - b.left, my = ev.clientY - b.top; let best = -1, bd = 1e9;
+  DS.forEach((p, i) => { const dd = Math.hypot(p.px - mx, p.py - my), rad = (DOCS[i].prim ? 5 : 3) + TOOLTIP_HIT_PX; if (dd < rad && dd < bd) { bd = dd; best = i; } });
+  return [best, mx, my];
+}
+cv.addEventListener("pointermove", e => {
+  const [i, mx, my] = hit(e); hover = i; const t = $("#tip");
+  if (i < 0) { t.style.display = "none"; return; }
+  const r = M.docs[i], d = r.d;
+  t.innerHTML = `${KIND[d.kind]} · ${d.src}<br>${d.title}<br>cos ${f2(d.cos)} · 점수 ${f2(r.fin)} · ${ST_LAB[r.st]}`;
+  t.style.display = "block"; t.style.left = Math.min(mx + 14, CW - 280) + "px"; t.style.top = (my + 14) + "px";
+});
+cv.addEventListener("pointerleave", () => { hover = -1; $("#tip").style.display = "none"; });
+cv.addEventListener("click", e => { const [i] = hit(e); if (i >= 0) selectDoc(i); });
+cv.addEventListener("keydown", e => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; e.preventDefault();
+  const ids = M.docs.filter(r => r.kept).map(r => r.d.id); if (!ids.length) return;
+  const at = ids.indexOf(S.sel); selectDoc(ids[(at + (e.key === "ArrowRight" ? 1 : ids.length - 1)) % ids.length]);
+});
+function selectDoc(i) { S.sel = i; S.evSel = DOCS[i].ev; recompute(); }
+
+/* ---------- actions ---------- */
+let toastT = 0, undoFn = null;
+function toast(msg, undo) { $("#toastMsg").textContent = msg; $("#toast").classList.add("on"); undoFn = undo; clearTimeout(toastT); toastT = setTimeout(() => { $("#toast").classList.remove("on"); undoFn = null; }, UNDO_GRACE_MS); }
+$("#toastUndo").addEventListener("click", () => { if (undoFn) undoFn(); $("#toast").classList.remove("on"); undoFn = null; clearTimeout(toastT); });
+function setLens(i) { S.lens = i; if (i < 3) { S.topicLens = i; S.w = PRESETS[i].slice(); } S.impactK = -1; recompute(); }
+function feedback(sign) {
+  const e = S.evSel, snap = JSON.stringify({ w: S.w, fb: S.fb, lens: S.lens });
+  const best = M.docs.filter(x => x.d.prim && x.d.ev === e && x.act).sort((p, q) => q.fin - p.fin)[0];
+  if (!best) { toast("이 사건은 수집된 1차 문서가 없어 반영할 수 없습니다."); return; }
+  const k = [0, 1, 2, 3].reduce((b, j) => Math.abs(S.w[j] * best.a[j]) > Math.abs(S.w[b] * best.a[b]) ? j : b, 0);
+  const before = S.w[k]; S.w[k] = clamp(S.w[k] + (sign > 0 ? WEIGHT_UP : -WEIGHT_DOWN), -1, 1);
+  S.fb[e] = (S.fb[e] || 0) + sign; S.lens = 3; recompute();
+  toast(`「${EV[e].n}」 ${sign > 0 ? "중요" : "관심 없음"} 반영 · ${WN[k].split(" ")[0]} ${f2(before)} → ${f2(S.w[k])}`, () => { const o = JSON.parse(snap); S.w = o.w; S.fb = o.fb; S.lens = o.lens; recompute(); });
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-flt],[data-doc],[data-lens],[data-step],[data-axis],[data-ev],[data-stage],[data-src],[data-fb],.ln"); if (!t) return;
+  if (t.dataset.flt) { S.flt = t.dataset.flt; recompute(); }
+  else if (t.dataset.doc) selectDoc(+t.dataset.doc);
+  else if (t.dataset.lens) setLens(+t.dataset.lens);
+  else if (t.dataset.step) { const was = S.step; S.step = +t.dataset.step; if (S.step === 4 && was !== 4) { pulseT0 = performance.now(); S.flashOk = true; } recompute(); S.flashOk = false; }
+  else if (t.dataset.axis) { S.axis = +t.dataset.axis; recompute(); }
+  else if (t.dataset.ev !== undefined) { S.evSel = +t.dataset.ev; S.stage = 3; const b = M.docs.filter(x => x.d.prim && x.d.ev === S.evSel).sort((p, q) => q.fin - p.fin)[0]; if (b) S.sel = b.d.id; recompute(); }
+  else if (t.dataset.stage) { S.stage = +t.dataset.stage; S.flashOk = true; recompute(); S.flashOk = false; }
+  else if (t.dataset.src) { S.src[t.dataset.src] = !S.src[t.dataset.src]; recompute(); }
+  else if (t.dataset.fb) feedback(+t.dataset.fb);
+  else if (t.classList.contains("ln")) { S.impactK = +t.dataset.k; recompute(); }
+  if (e.detail === 0 && !t.isConnected) { const q = [...t.attributes].filter(a => a.name.startsWith("data-")).map(a => `[${a.name}="${a.value}"]`).join(""), n = q && $(q); if (n) n.focus({ preventScroll: true }); }
+});
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr.r,.ln")) { e.preventDefault(); e.target.click(); } });
+document.addEventListener("input", e => { if (e.target.matches('input[data-k]')) { S.w[+e.target.dataset.k] = +e.target.value; S.lens = 3; recompute(); } });
+$("#maskBtn").addEventListener("click", () => { S.mask = !S.mask; recompute(); });
+$("#day").addEventListener("input", e => { S.day = +e.target.value; renderDays(); });
+let playT = 0;
+function stopPlay() { clearInterval(playT); playT = 0; $("#playBtn").textContent = "▶ 재생"; $("#playBtn").setAttribute("aria-pressed", "false"); }
+$("#playBtn").addEventListener("click", () => {
+  if (playT) { stopPlay(); return; }
+  if (S.day >= 7) { S.day = 1; renderDays(); }
+  $("#playBtn").textContent = "❚❚ 멈춤"; $("#playBtn").setAttribute("aria-pressed", "true");
+  playT = setInterval(() => { if (S.day >= 7) { stopPlay(); return; } S.day++; renderDays(); }, PLAY_MS);
+});
+$("#rewBtn").addEventListener("click", () => { stopPlay(); S.day = 1; renderDays(); });
+$$(".sn-ref").forEach(b => b.addEventListener("click", () => b.setAttribute("aria-expanded", b.getAttribute("aria-expanded") === "true" ? "false" : "true")));
+$("#themeBtn").addEventListener("click", () => { const n = document.documentElement.dataset.theme === "night"; document.documentElement.dataset.theme = n ? "mist" : "night"; $("#themeBtn").setAttribute("aria-pressed", String(!n)); refreshColors(); });
+(function () {
+  const fig = $("#heroFig"), img = $("#heroImg"), cap = $("#figcap");
+  const ok = () => { fig.classList.add("has-img"); cap.textContent = "운해 위로 솟은 팔각 망루"; };
+  if (img.complete && img.naturalWidth > 0) ok(); else img.addEventListener("load", ok);
+  img.addEventListener("error", () => fig.classList.remove("has-img"));
+})();
+new IntersectionObserver(en => { visible = en[0].isIntersecting; }).observe(cv);
+window.addEventListener("resize", resize);
+refreshColors(); recompute(); resize(); setTargets(true); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

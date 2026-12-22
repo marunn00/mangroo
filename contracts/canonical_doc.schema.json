@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mangroo.local/contracts/canonical_doc.schema.json",
+  "title": "CanonicalDoc",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "doc_id",
+    "source",
+    "event_id",
+    "event_seq",
+    "title",
+    "summary",
+    "url",
+    "published_at"
+  ],
+  "properties": {
+    "doc_id": { "type": "string", "minLength": 1 },
+    "source": { "type": "string", "enum": ["dart", "koneps", "rss", "hwpx"] },
+    "external_id": { "type": "string" },
+    "rcept_no": { "type": ["string", "null"], "pattern": "^[0-9]{14}$" },
+    "event_id": { "type": "string", "minLength": 1 },
+    "event_seq": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "summary": { "type": "string", "maxLength": 1000 },
+    "raw_text": { "type": "string" },
+    "url": { "type": "string", "pattern": "^https?://" },
+    "is_correction": { "type": "boolean", "default": false },
+    "published_at": { "type": "string", "format": "date-time" },
+    "facts": { "type": "object" },
+    "meta": { "type": "object" }
+  }
+}

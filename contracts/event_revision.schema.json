@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mangroo.local/contracts/event_revision.schema.json",
+  "title": "EventRevision",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "revision_id",
+    "event_id",
+    "event_seq",
+    "doc_id",
+    "source",
+    "title",
+    "valid_at",
+    "invalid_at",
+    "ingested_at",
+    "superseded_by",
+    "status"
+  ],
+  "properties": {
+    "revision_id": { "type": "string", "minLength": 1 },
+    "event_id": { "type": "string", "minLength": 1 },
+    "event_seq": { "type": "string", "minLength": 1 },
+    "doc_id": { "type": "string", "minLength": 1 },
+    "source": { "type": "string", "enum": ["dart", "koneps", "rss", "hwpx"] },
+    "title": { "type": "string" },
+    "summary": { "type": "string" },
+    "body_text": { "type": "string" },
+    "url": { "type": "string" },
+    "is_correction": { "type": "boolean" },
+    "valid_at": { "type": "string", "format": "date-time" },
+    "invalid_at": { "type": ["string", "null"], "format": "date-time" },
+    "ingested_at": { "type": "string", "format": "date-time" },
+    "superseded_by": { "type": ["string", "null"] },
+    "status": { "type": "string", "enum": ["active", "superseded", "shadow"] },
+    "facts": { "type": "object" },
+    "meta": { "type": "object" }
+  }
+}
