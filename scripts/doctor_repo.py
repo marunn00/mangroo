@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SECRET_RE_SRC = r"(?:sk-|ghp_|gho_|github_pat_|xai-|AIza|AKIA)[A-Za-z0-9_\-]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+SECRET_RE_SRC = r"(?:(?<![A-Za-z0-9])sk-|ghp_|gho_|github_pat_|xai-|AIza|AKIA)[A-Za-z0-9_\-]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
 HOME_MARK = "/" + "Users/"
 TEXT_SUFFIXES = {".py", ".md", ".html", ".js", ".ts", ".css", ".yml", ".yaml", ".toml", ".json", ".txt", ".example", ".mdc"}
 SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", "runtime", "traces", ".dot", "dist", "build", ".forge"}

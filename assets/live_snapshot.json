@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T06:45:02Z",
+  "generated_at": "2026-12-23T06:49:13Z",
   "event_count": 6,
   "briefing": {
     "items": [
@@ -9,7 +9,25 @@
         "title": "차세대 반도체 후공정 검사장비 구매 낙찰결과 (낙찰: 정밀광학시스템)",
         "valid_at": "2026-12-21T05:00:00Z",
         "is_correction": true,
-        "brief": "[정정] (반도체 장비 영업) [낙찰] 한국나노기술연구원 차세대 반도체 후공정 검사장비 구매 낙찰결과. 낙찰업체 정밀광학시스템, 낙찰금액 18.80억원. 계약예정일 2026-12-28."
+        "brief": "[정정] (반도체 장비 영업) [낙찰] 한국나노기술연구원 차세대 반도체 후공정 검사장비 구매 낙찰결과. 낙찰업체 정밀광학시스템, 낙찰금액 18.80억원. 계약예정일 2026-12-28.",
+        "extract": {
+          "provenance_hops": 0,
+          "stance_gate": "factual_only",
+          "stance_polarity": "none",
+          "neutral_bucket": "primary_fact",
+          "framing_axis": "economic",
+          "hidden_premise": "",
+          "stakeholders": {
+            "gain": [],
+            "risk": [],
+            "decision_maker": []
+          },
+          "omissions": [],
+          "half_life": "years",
+          "polarity_x": 0.0,
+          "intensity_y": 0.2,
+          "pragmatic_warning": ""
+        }
       },
       {
         "event_id": "dart:00126380:신규시설투자등",
@@ -17,7 +35,27 @@
         "title": "한빛반도체 — [기재정정]신규시설투자등",
         "valid_at": "2026-12-20T09:30:00Z",
         "is_correction": true,
-        "brief": "[정정] (반도체 장비 영업) 한빛반도체는 평택 후공정 패키지 라인 증설 투자금액을 1,200억원에서 1,450억원으로 정정한다. 투자기간은 2026-12-20부터 2027-09-30까지이며 이사회 승인 조건을 충족하였다. 근거 문서는 OpenDART 접수번호 20261220000412 정정 공시이다."
+        "brief": "[정정] (반도체 장비 영업) 한빛반도체는 평택 후공정 패키지 라인 증설 투자금액을 1,200억원에서 1,450억원으로 정정한다. 투자기간은 2026-12-20부터 2027-09-30까지이며 이사회 승인 조건을 충족하였다. 근거 문서는 OpenDART 접수번호 20261220000412 정정 공시이다.",
+        "extract": {
+          "provenance_hops": 0,
+          "stance_gate": "factual_only",
+          "stance_polarity": "none",
+          "neutral_bucket": "primary_fact",
+          "framing_axis": "economic",
+          "hidden_premise": "투자기간은 2026-12-20부터 2027-09-30까지이며 이사회 승인 조건을 충족하였다.",
+          "stakeholders": {
+            "gain": [],
+            "risk": [],
+            "decision_maker": [
+              "이사회"
+            ]
+          },
+          "omissions": [],
+          "half_life": "years",
+          "polarity_x": 0.0,
+          "intensity_y": 0.2,
+          "pragmatic_warning": ""
+        }
       },
       {
         "event_id": "rss:e18eec2bee76",
@@ -25,7 +63,27 @@
         "title": "정부, 반도체 공정용 특수가스 6종 전략물자 수출관리 고시 개정 행정예고",
         "valid_at": "2026-12-20T10:30:00Z",
         "is_correction": false,
-        "brief": "[1차] (반도체 장비 영업) 산업통상자원부는 반도체 공정용 특수가스 및 핵심 소재 6종 전략물자 수출관리 고시 개정안을 행정예고하고 2027년 1월 15일까지 의견을 받는다."
+        "brief": "[1차] (반도체 장비 영업) 산업통상자원부는 반도체 공정용 특수가스 및 핵심 소재 6종 전략물자 수출관리 고시 개정안을 행정예고하고 2027년 1월 15일까지 의견을 받는다.",
+        "extract": {
+          "provenance_hops": 2,
+          "stance_gate": "factual_only",
+          "stance_polarity": "none",
+          "neutral_bucket": "primary_fact",
+          "framing_axis": "regulatory_risk",
+          "hidden_premise": "",
+          "stakeholders": {
+            "gain": [],
+            "risk": [],
+            "decision_maker": [
+              "산업통상자원부"
+            ]
+          },
+          "omissions": [],
+          "half_life": "weeks",
+          "polarity_x": 0.0,
+          "intensity_y": 0.2,
+          "pragmatic_warning": ""
+        }
       },
       {
         "event_id": "dart:00413046:단일판매ㆍ공급계약체결",
@@ -33,7 +91,25 @@
         "title": "청솔배터리소재 — 단일판매ㆍ공급계약체결",
         "valid_at": "2026-12-19T14:00:00Z",
         "is_correction": false,
-        "brief": "[1차] (반도체 장비 영업) 청솔배터리소재는 2차전지 양극재 전구체 공급계약을 320억원 규모로 체결하였다. 납품 기한은 2027-12-31이며 품질 인증 통과 조건이 포함된다. 근거 문서는 OpenDART 접수번호 20261219000211 공시이다."
+        "brief": "[1차] (반도체 장비 영업) 청솔배터리소재는 2차전지 양극재 전구체 공급계약을 320억원 규모로 체결하였다. 납품 기한은 2027-12-31이며 품질 인증 통과 조건이 포함된다. 근거 문서는 OpenDART 접수번호 20261219000211 공시이다.",
+        "extract": {
+          "provenance_hops": 0,
+          "stance_gate": "factual_only",
+          "stance_polarity": "none",
+          "neutral_bucket": "primary_fact",
+          "framing_axis": "economic",
+          "hidden_premise": "납품 기한은 2027-12-31이며 품질 인증 통과 조건이 포함된다.",
+          "stakeholders": {
+            "gain": [],
+            "risk": [],
+            "decision_maker": []
+          },
+          "omissions": [],
+          "half_life": "years",
+          "polarity_x": 0.0,
+          "intensity_y": 0.2,
+          "pragmatic_warning": ""
+        }
       },
       {
         "event_id": "rss:009c38b2521f",
@@ -41,7 +117,28 @@
         "title": "국토부, 자율주행 화물차 고속도로 시범운행지구 4개 구간 신규 지정",
         "valid_at": "2026-12-20T12:00:00Z",
         "is_correction": false,
-        "brief": "[1차] (반도체 장비 영업) 국토교통부는 경부·중부선 물류 거점을 잇는 고속도로 4개 구간 240km를 자율주행 화물차 시범운행지구로 신규 지정하고 2027년 상반기 유상 운송 실증을 개시한다."
+        "brief": "[1차] (반도체 장비 영업) 국토교통부는 경부·중부선 물류 거점을 잇는 고속도로 4개 구간 240km를 자율주행 화물차 시범운행지구로 신규 지정하고 2027년 상반기 유상 운송 실증을 개시한다.",
+        "extract": {
+          "provenance_hops": 2,
+          "stance_gate": "factual_only",
+          "stance_polarity": "none",
+          "neutral_bucket": "primary_fact",
+          "framing_axis": "sentiment",
+          "hidden_premise": "",
+          "stakeholders": {
+            "gain": [],
+            "risk": [],
+            "decision_maker": [
+              "국토부",
+              "국토교통부"
+            ]
+          },
+          "omissions": [],
+          "half_life": "weeks",
+          "polarity_x": 0.0,
+          "intensity_y": 0.2,
+          "pragmatic_warning": ""
+        }
       },
       {
         "event_id": "rss:40325465dde0",
@@ -49,7 +146,28 @@
         "title": "식약처, 바이오의약품 연속제조공정 품질평가 가이드라인 제정",
         "valid_at": "2026-12-20T11:00:00Z",
         "is_correction": false,
-        "brief": "[1차] (반도체 장비 영업) 식품의약품안전처는 항체 치료제 연속제조공정 밸리데이션과 실시간 출하시험 기준을 담은 품질평가 가이드라인을 발간하고 2027년 3월부터 허가 심사에 반영한다."
+        "brief": "[1차] (반도체 장비 영업) 식품의약품안전처는 항체 치료제 연속제조공정 밸리데이션과 실시간 출하시험 기준을 담은 품질평가 가이드라인을 발간하고 2027년 3월부터 허가 심사에 반영한다.",
+        "extract": {
+          "provenance_hops": 2,
+          "stance_gate": "factual_only",
+          "stance_polarity": "none",
+          "neutral_bucket": "primary_fact",
+          "framing_axis": "tech_efficiency",
+          "hidden_premise": "",
+          "stakeholders": {
+            "gain": [],
+            "risk": [],
+            "decision_maker": [
+              "식약처",
+              "식품의약품안전처"
+            ]
+          },
+          "omissions": [],
+          "half_life": "weeks",
+          "polarity_x": 0.0,
+          "intensity_y": 0.2,
+          "pragmatic_warning": ""
+        }
       }
     ]
   },
@@ -241,7 +359,7 @@
       "fire_hops": 0,
       "deeptrace_quote": "[낙찰] 한국나노기술연구원 차세대 반도체 후공정 검사장비 구매 낙찰결과. 낙찰업체 정밀광학시스템, 낙찰금액 18.80억원. 계약예정일 2026-12-28.",
       "cache_hit": 0,
-      "elapsed_ms": 2
+      "elapsed_ms": 0
     },
     "rss:009c38b2521f": {
       "event_id": "rss:009c38b2521f",
@@ -296,5 +414,391 @@
   },
   "eval": {
     "status": "미실행"
+  },
+  "dossiers": [
+    {
+      "corp_code": "00126380",
+      "corp_name": "한빛반도체",
+      "stock_code": "005939",
+      "segments": [
+        {
+          "name": "후공정 패키지",
+          "share_pct": 62
+        },
+        {
+          "name": "테스트",
+          "share_pct": 24
+        },
+        {
+          "name": "기타",
+          "share_pct": 14
+        }
+      ],
+      "products": [
+        "플립칩 패키지",
+        "팬아웃 패키지"
+      ],
+      "value_chain": {
+        "customers": [
+          "국내 팹리스",
+          "북미 세트 업체"
+        ],
+        "competitors": [
+          "글로벌 OSAT"
+        ],
+        "suppliers": [
+          "기판·특수가스"
+        ]
+      },
+      "backlog_note": "수주잔고는 2026년 사업보고서에 정량 수치가 없어 공시된 증설 투자 1,450억원만 확정 사실로 둔다",
+      "latest_change": "2026-12-20 기재정정으로 평택 패키지 증설 투자금액이 1,200억원에서 1,450억원으로 바뀌었다",
+      "source": "golden"
+    },
+    {
+      "corp_code": "00413046",
+      "corp_name": "청솔배터리소재",
+      "stock_code": "099812",
+      "segments": [
+        {
+          "name": "전구체",
+          "share_pct": 71
+        },
+        {
+          "name": "리사이클",
+          "share_pct": 19
+        },
+        {
+          "name": "기타",
+          "share_pct": 10
+        }
+      ],
+      "products": [
+        "하이니켈 전구체"
+      ],
+      "value_chain": {
+        "customers": [
+          "양극재 업체"
+        ],
+        "competitors": [
+          "국내 전구체 2사"
+        ],
+        "suppliers": [
+          "니켈·리튬 원료"
+        ]
+      },
+      "backlog_note": "320억원 공급계약이며 품질 인증 통과가 전제다",
+      "latest_change": "2026-12-19 단일판매·공급계약 320억원, 품질 인증 조건이 붙었다",
+      "source": "golden"
+    }
+  ],
+  "stances": {
+    "counts": {
+      "긍정·호재": 2,
+      "우려·반대": 2,
+      "중립·공시": 2
+    },
+    "ratios": {
+      "긍정·호재": 0.3333,
+      "우려·반대": 0.3333,
+      "중립·공시": 0.3333
+    },
+    "items": [
+      {
+        "label": "긍정·호재",
+        "event_id": "koneps:20261215001-00",
+        "title": "차세대 반도체 후공정 검사장비 구매 낙찰결과 (낙찰: 정밀광학시스템)",
+        "line": "[정정] (반도체 장비 영업) [낙찰] 한국나노기술연구원 차세대 반도체 후공정 검사장비 구매 낙찰결과. 낙찰업체 정밀광학시스템, 낙찰금액 18.80억원. 계약예정일 2026-12-28.",
+        "extract": {
+          "provenance_hops": 0,
+          "stance_gate": "factual_only",
+          "stance_polarity": "none",
+          "neutral_bucket": "primary_fact",
+          "framing_axis": "economic",
+          "hidden_premise": "",
+          "stakeholders": {
+            "gain": [],
+            "risk": [],
+            "decision_maker": []
+          },
+          "omissions": [],
+          "half_life": "years",
+          "polarity_x": 0.0,
+          "intensity_y": 0.2,
+          "pragmatic_warning": ""
+        }
+      },
+      {
+        "label": "긍정·호재",
+        "event_id": "dart:00126380:신규시설투자등",
+        "title": "한빛반도체 — [기재정정]신규시설투자등",
+        "line": "[정정] (반도체 장비 영업) 한빛반도체는 평택 후공정 패키지 라인 증설 투자금액을 1,200억원에서 1,450억원으로 정정한다. 투자기간은 2026-12-20부터 2027-09-30까지이며 이사회 승인 조건을 충족하였다. 근거 문서는 OpenDART 접수번호 20261220000412 정정 공시이다.",
+        "extract": {
+          "provenance_hops": 0,
+          "stance_gate": "factual_only",
+          "stance_polarity": "none",
+          "neutral_bucket": "primary_fact",
+          "framing_axis": "economic",
+          "hidden_premise": "투자기간은 2026-12-20부터 2027-09-30까지이며 이사회 승인 조건을 충족하였다.",
+          "stakeholders": {
+            "gain": [],
+            "risk": [],
+            "decision_maker": [
+              "이사회"
+            ]
+          },
+          "omissions": [],
+          "half_life": "years",
+          "polarity_x": 0.0,
+          "intensity_y": 0.2,
+          "pragmatic_warning": ""
+        }
+      },
+      {
+        "label": "우려·반대",
+        "event_id": "rss:e18eec2bee76",
+        "title": "정부, 반도체 공정용 특수가스 6종 전략물자 수출관리 고시 개정 행정예고",
+        "line": "[1차] (반도체 장비 영업) 산업통상자원부는 반도체 공정용 특수가스 및 핵심 소재 6종 전략물자 수출관리 고시 개정안을 행정예고하고 2027년 1월 15일까지 의견을 받는다.",
+        "premise": "[1차] (반도체 장비 영업) 산업통상자원부는 반도체 공정용 특수가스 및 핵심 소재 6종 전략물자 수출관리 고시 개정안을 행정예고하고 2027년 1월 15일까지 의견을 받는다.",
+        "extract": {
+          "provenance_hops": 2,
+          "stance_gate": "factual_only",
+          "stance_polarity": "none",
+          "neutral_bucket": "primary_fact",
+          "framing_axis": "regulatory_risk",
+          "hidden_premise": "",
+          "stakeholders": {
+            "gain": [],
+            "risk": [],
+            "decision_maker": [
+              "산업통상자원부"
+            ]
+          },
+          "omissions": [],
+          "half_life": "weeks",
+          "polarity_x": 0.0,
+          "intensity_y": 0.2,
+          "pragmatic_warning": ""
+        }
+      },
+      {
+        "label": "우려·반대",
+        "event_id": "dart:00413046:단일판매ㆍ공급계약체결",
+        "title": "청솔배터리소재 — 단일판매ㆍ공급계약체결",
+        "line": "[1차] (반도체 장비 영업) 청솔배터리소재는 2차전지 양극재 전구체 공급계약을 320억원 규모로 체결하였다. 납품 기한은 2027-12-31이며 품질 인증 통과 조건이 포함된다. 근거 문서는 OpenDART 접수번호 20261219000211 공시이다.",
+        "premise": "[1차] (반도체 장비 영업) 청솔배터리소재는 2차전지 양극재 전구체 공급계약을 320억원 규모로 체결하였다. 납품 기한은 2027-12-31이며 품질 인증 통과 조건이 포함된다. 근거 문서는 OpenDART 접수번호 20261219000211 공시이다.",
+        "extract": {
+          "provenance_hops": 0,
+          "stance_gate": "factual_only",
+          "stance_polarity": "none",
+          "neutral_bucket": "primary_fact",
+          "framing_axis": "economic",
+          "hidden_premise": "납품 기한은 2027-12-31이며 품질 인증 통과 조건이 포함된다.",
+          "stakeholders": {
+            "gain": [],
+            "risk": [],
+            "decision_maker": []
+          },
+          "omissions": [],
+          "half_life": "years",
+          "polarity_x": 0.0,
+          "intensity_y": 0.2,
+          "pragmatic_warning": ""
+        }
+      },
+      {
+        "label": "중립·공시",
+        "event_id": "rss:009c38b2521f",
+        "title": "국토부, 자율주행 화물차 고속도로 시범운행지구 4개 구간 신규 지정",
+        "line": "[1차] (반도체 장비 영업) 국토교통부는 경부·중부선 물류 거점을 잇는 고속도로 4개 구간 240km를 자율주행 화물차 시범운행지구로 신규 지정하고 2027년 상반기 유상 운송 실증을 개시한다.",
+        "extract": {
+          "provenance_hops": 2,
+          "stance_gate": "factual_only",
+          "stance_polarity": "none",
+          "neutral_bucket": "primary_fact",
+          "framing_axis": "sentiment",
+          "hidden_premise": "",
+          "stakeholders": {
+            "gain": [],
+            "risk": [],
+            "decision_maker": [
+              "국토부",
+              "국토교통부"
+            ]
+          },
+          "omissions": [],
+          "half_life": "weeks",
+          "polarity_x": 0.0,
+          "intensity_y": 0.2,
+          "pragmatic_warning": ""
+        }
+      },
+      {
+        "label": "중립·공시",
+        "event_id": "rss:40325465dde0",
+        "title": "식약처, 바이오의약품 연속제조공정 품질평가 가이드라인 제정",
+        "line": "[1차] (반도체 장비 영업) 식품의약품안전처는 항체 치료제 연속제조공정 밸리데이션과 실시간 출하시험 기준을 담은 품질평가 가이드라인을 발간하고 2027년 3월부터 허가 심사에 반영한다.",
+        "extract": {
+          "provenance_hops": 2,
+          "stance_gate": "factual_only",
+          "stance_polarity": "none",
+          "neutral_bucket": "primary_fact",
+          "framing_axis": "tech_efficiency",
+          "hidden_premise": "",
+          "stakeholders": {
+            "gain": [],
+            "risk": [],
+            "decision_maker": [
+              "식약처",
+              "식품의약품안전처"
+            ]
+          },
+          "omissions": [],
+          "half_life": "weeks",
+          "polarity_x": 0.0,
+          "intensity_y": 0.2,
+          "pragmatic_warning": ""
+        }
+      }
+    ]
+  },
+  "reading": {
+    "koneps:20261215001-00": {
+      "wiki": {
+        "title": "반도체",
+        "summary": "반도체는 전기 흐름을 조절하는 재료로, 계산과 저장을 맡는 칩의 바탕입니다. 매출 이야기를 읽을 때는 설계, 제조, 후공정 중 어디인지 먼저 가릅니다. 수주와 증설은 바로 이익이 아니라, 언제 출하로 바뀌는지까지 봐야 합니다.",
+        "url": "https://ko.wikipedia.org/wiki/%EB%B0%98%EB%8F%84%EC%B2%B4",
+        "reason_ko": "인터넷에 나가지 않고도 개념을 짧게 읽도록 붙인 설명입니다.",
+        "offline": true
+      },
+      "youtube": {
+        "title": "반도체 공시 읽는 법",
+        "url": "https://www.youtube.com/results?search_query=%EB%B0%98%EB%8F%84%EC%B2%B4+%EA%B3%B5%EC%8B%9C+%EC%9D%BD%EB%8A%94+%EB%B2%95",
+        "query": "반도체 공시 읽는 법",
+        "depth": "실무",
+        "reason_ko": "실무라 공시를 어떤 순서로 읽는지 보여주는 검색을 골랐습니다."
+      },
+      "blog": {
+        "title": "OpenDART 이용안내",
+        "url": "https://opendart.fss.or.kr/guide/main.do",
+        "score": 2.0,
+        "reason_ko": "공시와 실무 표현이 더 많아 이 안내 페이지를 골랐습니다."
+      },
+      "highlight": "blog"
+    },
+    "dart:00126380:신규시설투자등": {
+      "wiki": {
+        "title": "반도체",
+        "summary": "반도체는 전기 흐름을 조절하는 재료로, 계산과 저장을 맡는 칩의 바탕입니다. 매출 이야기를 읽을 때는 설계, 제조, 후공정 중 어디인지 먼저 가릅니다. 수주와 증설은 바로 이익이 아니라, 언제 출하로 바뀌는지까지 봐야 합니다.",
+        "url": "https://ko.wikipedia.org/wiki/%EB%B0%98%EB%8F%84%EC%B2%B4",
+        "reason_ko": "인터넷에 나가지 않고도 개념을 짧게 읽도록 붙인 설명입니다.",
+        "offline": true
+      },
+      "youtube": {
+        "title": "반도체 공시 읽는 법",
+        "url": "https://www.youtube.com/results?search_query=%EB%B0%98%EB%8F%84%EC%B2%B4+%EA%B3%B5%EC%8B%9C+%EC%9D%BD%EB%8A%94+%EB%B2%95",
+        "query": "반도체 공시 읽는 법",
+        "depth": "실무",
+        "reason_ko": "실무라 공시를 어떤 순서로 읽는지 보여주는 검색을 골랐습니다."
+      },
+      "blog": {
+        "title": "OpenDART 이용안내",
+        "url": "https://opendart.fss.or.kr/guide/main.do",
+        "score": 2.0,
+        "reason_ko": "공시와 실무 표현이 더 많아 이 안내 페이지를 골랐습니다."
+      },
+      "highlight": "blog"
+    },
+    "rss:e18eec2bee76": {
+      "wiki": {
+        "title": "반도체",
+        "summary": "반도체는 전기 흐름을 조절하는 재료로, 계산과 저장을 맡는 칩의 바탕입니다. 매출 이야기를 읽을 때는 설계, 제조, 후공정 중 어디인지 먼저 가릅니다. 수주와 증설은 바로 이익이 아니라, 언제 출하로 바뀌는지까지 봐야 합니다.",
+        "url": "https://ko.wikipedia.org/wiki/%EB%B0%98%EB%8F%84%EC%B2%B4",
+        "reason_ko": "인터넷에 나가지 않고도 개념을 짧게 읽도록 붙인 설명입니다.",
+        "offline": true
+      },
+      "youtube": {
+        "title": "반도체 공시 읽는 법",
+        "url": "https://www.youtube.com/results?search_query=%EB%B0%98%EB%8F%84%EC%B2%B4+%EA%B3%B5%EC%8B%9C+%EC%9D%BD%EB%8A%94+%EB%B2%95",
+        "query": "반도체 공시 읽는 법",
+        "depth": "실무",
+        "reason_ko": "실무라 공시를 어떤 순서로 읽는지 보여주는 검색을 골랐습니다."
+      },
+      "blog": {
+        "title": "OpenDART 이용안내",
+        "url": "https://opendart.fss.or.kr/guide/main.do",
+        "score": 2.0,
+        "reason_ko": "공시와 실무 표현이 더 많아 이 안내 페이지를 골랐습니다."
+      },
+      "highlight": "blog"
+    },
+    "dart:00413046:단일판매ㆍ공급계약체결": {
+      "wiki": {
+        "title": "반도체",
+        "summary": "반도체는 전기 흐름을 조절하는 재료로, 계산과 저장을 맡는 칩의 바탕입니다. 매출 이야기를 읽을 때는 설계, 제조, 후공정 중 어디인지 먼저 가릅니다. 수주와 증설은 바로 이익이 아니라, 언제 출하로 바뀌는지까지 봐야 합니다.",
+        "url": "https://ko.wikipedia.org/wiki/%EB%B0%98%EB%8F%84%EC%B2%B4",
+        "reason_ko": "인터넷에 나가지 않고도 개념을 짧게 읽도록 붙인 설명입니다.",
+        "offline": true
+      },
+      "youtube": {
+        "title": "반도체 공시 읽는 법",
+        "url": "https://www.youtube.com/results?search_query=%EB%B0%98%EB%8F%84%EC%B2%B4+%EA%B3%B5%EC%8B%9C+%EC%9D%BD%EB%8A%94+%EB%B2%95",
+        "query": "반도체 공시 읽는 법",
+        "depth": "실무",
+        "reason_ko": "실무라 공시를 어떤 순서로 읽는지 보여주는 검색을 골랐습니다."
+      },
+      "blog": {
+        "title": "OpenDART 이용안내",
+        "url": "https://opendart.fss.or.kr/guide/main.do",
+        "score": 2.0,
+        "reason_ko": "공시와 실무 표현이 더 많아 이 안내 페이지를 골랐습니다."
+      },
+      "highlight": "blog"
+    },
+    "rss:009c38b2521f": {
+      "wiki": {
+        "title": "반도체",
+        "summary": "반도체는 전기 흐름을 조절하는 재료로, 계산과 저장을 맡는 칩의 바탕입니다. 매출 이야기를 읽을 때는 설계, 제조, 후공정 중 어디인지 먼저 가릅니다. 수주와 증설은 바로 이익이 아니라, 언제 출하로 바뀌는지까지 봐야 합니다.",
+        "url": "https://ko.wikipedia.org/wiki/%EB%B0%98%EB%8F%84%EC%B2%B4",
+        "reason_ko": "인터넷에 나가지 않고도 개념을 짧게 읽도록 붙인 설명입니다.",
+        "offline": true
+      },
+      "youtube": {
+        "title": "반도체 공시 읽는 법",
+        "url": "https://www.youtube.com/results?search_query=%EB%B0%98%EB%8F%84%EC%B2%B4+%EA%B3%B5%EC%8B%9C+%EC%9D%BD%EB%8A%94+%EB%B2%95",
+        "query": "반도체 공시 읽는 법",
+        "depth": "실무",
+        "reason_ko": "실무라 공시를 어떤 순서로 읽는지 보여주는 검색을 골랐습니다."
+      },
+      "blog": {
+        "title": "OpenDART 이용안내",
+        "url": "https://opendart.fss.or.kr/guide/main.do",
+        "score": 2.0,
+        "reason_ko": "공시와 실무 표현이 더 많아 이 안내 페이지를 골랐습니다."
+      },
+      "highlight": "blog"
+    },
+    "rss:40325465dde0": {
+      "wiki": {
+        "title": "반도체",
+        "summary": "반도체는 전기 흐름을 조절하는 재료로, 계산과 저장을 맡는 칩의 바탕입니다. 매출 이야기를 읽을 때는 설계, 제조, 후공정 중 어디인지 먼저 가릅니다. 수주와 증설은 바로 이익이 아니라, 언제 출하로 바뀌는지까지 봐야 합니다.",
+        "url": "https://ko.wikipedia.org/wiki/%EB%B0%98%EB%8F%84%EC%B2%B4",
+        "reason_ko": "인터넷에 나가지 않고도 개념을 짧게 읽도록 붙인 설명입니다.",
+        "offline": true
+      },
+      "youtube": {
+        "title": "반도체 공시 읽는 법",
+        "url": "https://www.youtube.com/results?search_query=%EB%B0%98%EB%8F%84%EC%B2%B4+%EA%B3%B5%EC%8B%9C+%EC%9D%BD%EB%8A%94+%EB%B2%95",
+        "query": "반도체 공시 읽는 법",
+        "depth": "실무",
+        "reason_ko": "실무라 공시를 어떤 순서로 읽는지 보여주는 검색을 골랐습니다."
+      },
+      "blog": {
+        "title": "OpenDART 이용안내",
+        "url": "https://opendart.fss.or.kr/guide/main.do",
+        "score": 2.0,
+        "reason_ko": "공시와 실무 표현이 더 많아 이 안내 페이지를 골랐습니다."
+      },
+      "highlight": "blog"
+    }
   }
 }

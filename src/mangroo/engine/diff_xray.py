@@ -6,6 +6,8 @@ import difflib
 import re
 from typing import Any
 
+from mangroo.models import extract_unified
+
 _SENT_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
 _NUM_TOKEN_RE = re.compile(r"\d[\d,]*(?:\.\d+)?(?:억원|만원|조원|억|만|조|원|%|대|건|종|식|km|개월|일|년)?")
 _AMOUNT_RE = re.compile(r"\d[\d,]*(?:\.\d+)?\s*(?:조원|억원|만원|억|원)")
@@ -74,6 +76,8 @@ def build_xray_card(
     *,
     facts: dict[str, Any] | None = None,
     seen_text: str = "",
+    source: str = "",
+    title: str = "",
 ) -> dict[str, Any]:
     """Build 5-item X-Ray checklist with missing-field warnings and new-only sentence split."""
     src_facts = dict(facts or {})
@@ -132,4 +136,5 @@ def build_xray_card(
         "new_only_sentences": new_only,
         "already_seen_sentences": already_seen,
         "new_only_text": " ".join(new_only),
+        "extract": extract_unified(text or "", source=source, title=title),
     }

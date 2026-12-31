@@ -38,7 +38,8 @@ def main(argv: list[str] | None = None) -> int:
         host, port = server.server_address[:2]
         health = service.health()
         print("MANGROO  ·  stdlib")
-        print(f"http://{host}:{port}/")
+        print(f"app   http://{host}:{port}/app.html")
+        print(f"brief http://{host}:{port}/")
         print(f"events {health['event_count']}  ·  journal {health['journal_mode']}")
         print("snapshot assets/live_snapshot.json")
         print("Ctrl+C 로 중지")

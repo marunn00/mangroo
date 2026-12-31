@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from mangroo.config import DAILY_LLM_CALL_CAP, SQLITE_BUSY_TIMEOUT_MS
+from mangroo.models import stamp_document_extract
 from mangroo.security import sanitize_untrusted_text
 
 
@@ -216,7 +217,16 @@ class BiTemporalLedger:
         is_correction = 1 if doc.get("is_correction") else 0
         valid_at = str(doc["published_at"])
         facts_json = json.dumps(doc.get("facts") or {}, ensure_ascii=False, sort_keys=True)
-        meta_json = json.dumps(doc.get("meta") or {}, ensure_ascii=False, sort_keys=True)
+        stamped = stamp_document_extract(
+            {
+                "source": source,
+                "title": title,
+                "summary": summary,
+                "raw_text": raw_text,
+                "meta": doc.get("meta") or {},
+            }
+        )
+        meta_json = json.dumps(stamped["meta"], ensure_ascii=False, sort_keys=True)
         revision_id = f"{event_id}::{event_seq}"
 
         with self._lock:
@@ -471,6 +481,18 @@ class BiTemporalLedger:
                     (limit,),
                 ).fetchall()
         return [self._row_to_event(r) for r in rows]
+
+    def count_primary_changes(self, since: dt.datetime) -> int:
+        with self._lock:
+            row = self._conn.execute(
+                """
+                SELECT COUNT(*) FROM event_revisions
+                WHERE julianday(valid_at) >= julianday(?)
+                  AND (source IN ('dart', 'koneps', 'rss') OR json_extract(meta_json, '$.authority_tier') = 'T1')
+                """,
+                (since.isoformat(),),
+            ).fetchone()
+        return int(row[0])
 
     def find_doc_by_rcept_no(self, rcept_no: str) -> dict[str, Any] | None:
         with self._lock:

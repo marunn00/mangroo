@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "dart_filings",
+      "kind": "official",
+      "authority_tier": "T1",
+      "beat": "disclosure",
+      "chunk_profile": "filing_table",
+      "cadence": "daily",
+      "timeout_sec": 5,
+      "enabled": true,
+      "url": "https://opendart.fss.or.kr/api/list.json",
+      "name": "OpenDART 공시 목록"
+    },
+    {
+      "id": "koneps_pre_spec",
+      "kind": "official",
+      "authority_tier": "T1",
+      "beat": "procurement",
+      "chunk_profile": "rfp_clause",
+      "cadence": "daily",
+      "timeout_sec": 5,
+      "enabled": true,
+      "url": "https://apis.data.go.kr/1230000/HrcspSsstndrdInfoService/getPublicPrcureThngInfoThng",
+      "name": "나라장터 사전규격"
+    },
+    {
+      "id": "koneps_bid",
+      "kind": "official",
+      "authority_tier": "T1",
+      "beat": "procurement",
+      "chunk_profile": "rfp_clause",
+      "cadence": "daily",
+      "timeout_sec": 5,
+      "enabled": true,
+      "url": "https://apis.data.go.kr/1230000/BidPublicInfoService04/getBidPblancListInfoThng",
+      "name": "나라장터 입찰공고"
+    },
+    {
+      "id": "koneps_award",
+      "kind": "official",
+      "authority_tier": "T1",
+      "beat": "procurement",
+      "chunk_profile": "rfp_clause",
+      "cadence": "daily",
+      "timeout_sec": 5,
+      "enabled": true,
+      "url": "https://apis.data.go.kr/1230000/ScsbidInfoService/getScsbidListSttusThng",
+      "name": "나라장터 낙찰"
+    },
+    {
+      "id": "korea_policy_briefing",
+      "kind": "official",
+      "authority_tier": "T1",
+      "beat": "policy",
+      "chunk_profile": "news_article",
+      "cadence": "hourly",
+      "timeout_sec": 5,
+      "enabled": true,
+      "url": "https://www.korea.kr/rss/policy.xml",
+      "name": "정책브리핑"
+    },
+    {
+      "id": "ministry_rss",
+      "kind": "official",
+      "authority_tier": "T2",
+      "beat": "policy",
+      "chunk_profile": "news_article",
+      "cadence": "hourly",
+      "timeout_sec": 5,
+      "enabled": true,
+      "url": "https://www.korea.kr/rss/dept.xml",
+      "name": "부처 보도자료 RSS"
+    },
+    {
+      "id": "gdelt_doc",
+      "kind": "press",
+      "authority_tier": "T3",
+      "beat": "world",
+      "chunk_profile": "news_article",
+      "cadence": "hourly",
+      "timeout_sec": 5,
+      "enabled": true,
+      "url": "https://api.gdeltproject.org/api/v2/doc/doc",
+      "name": "GDELT DOC 2.0"
+    },
+    {
+      "id": "guardian_world",
+      "kind": "press",
+      "authority_tier": "T3",
+      "beat": "world",
+      "chunk_profile": "news_article",
+      "cadence": "hourly",
+      "timeout_sec": 5,
+      "enabled": true,
+      "url": "https://www.theguardian.com/world/rss",
+      "name": "Guardian World RSS"
+    },
+    {
+      "id": "geeknews",
+      "kind": "press",
+      "authority_tier": "T3",
+      "beat": "tech",
+      "chunk_profile": "news_article",
+      "cadence": "hourly",
+      "timeout_sec": 5,
+      "enabled": true,
+      "url": "https://news.hada.io/rss",
+      "name": "긱뉴스"
+    },
+    {
+      "id": "wiki_rest",
+      "kind": "concept",
+      "authority_tier": "T4",
+      "beat": "reference",
+      "chunk_profile": "wiki_summary",
+      "cadence": "daily",
+      "timeout_sec": 5,
+      "enabled": true,
+      "url": "https://ko.wikipedia.org/api/rest_v1/page/summary/",
+      "name": "위키피디아 REST v1"
+    },
+    {
+      "id": "wikidata",
+      "kind": "concept",
+      "authority_tier": "T4",
+      "beat": "reference",
+      "chunk_profile": "wiki_summary",
+      "cadence": "daily",
+      "timeout_sec": 5,
+      "enabled": true,
+      "url": "https://www.wikidata.org/w/api.php",
+      "name": "Wikidata"
+    }
+  ],
+  "banned_sources": [
+    {
+      "id": "naver_search",
+      "reason": "2026-09 특약: AI 요약과 DB 축적 금지",
+      "domains": ["openapi.naver.com", "search.naver.com"]
+    },
+    {
+      "id": "namuwiki_crawl",
+      "reason": "나무위키 크롤링 금지",
+      "domains": ["namu.wiki"]
+    }
+  ]
+}

@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mangroo.local/contracts/briefing_v2.schema.json",
+  "title": "BriefingV2",
+  "description": "MANGROO v2 briefing contract: 2-badge epistemic taxonomy, monotone-calibrated 4-axis matching, 4-type opposing claims, CAMS verbatim spans, and SUPERSEDED_BY-reversed PPR metadata.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generated_at",
+    "lens_id",
+    "mode",
+    "ranking_policy",
+    "items"
+  ],
+  "properties": {
+    "schema_version": { "const": "2.0" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "lens_id": {
+      "type": "string",
+      "enum": ["semi_sales", "battery_job", "risk_auditor", "bio_research"]
+    },
+    "mode": { "type": "string", "enum": ["live", "snapshot", "golden"] },
+    "ranking_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edge_flow",
+        "ppr_alpha",
+        "superseded_masked",
+        "matching_calibration",
+        "blindspot_mode",
+        "exploration_policy",
+        "sw_snapshot_timeout_ms"
+      ],
+      "properties": {
+        "edge_flow": { "const": "old_to_new_superseded_by" },
+        "ppr_alpha": { "type": "number", "minimum": 0.5, "maximum": 0.95 },
+        "superseded_masked": { "const": true },
+        "matching_calibration": {
+          "type": "string",
+          "enum": ["isotonic", "sigmoid", "rank_percentile"]
+        },
+        "blindspot_mode": { "const": "cluster_maxsim_2hop" },
+        "exploration_policy": {
+          "type": "string",
+          "enum": ["linucb", "epsilon_greedy"]
+        },
+        "sw_snapshot_timeout_ms": {
+          "type": "integer",
+          "minimum": 2500,
+          "maximum": 3000
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event_id",
+          "source",
+          "title",
+          "brief",
+          "valid_at",
+          "ingested_at",
+          "is_correction",
+          "badges",
+          "match",
+          "opposing",
+          "provenance_spans"
+        ],
+        "properties": {
+          "event_id": { "type": "string", "minLength": 1 },
+          "source": { "type": "string", "enum": ["dart", "koneps", "rss", "hwpx", "rumor_xray"] },
+          "title": { "type": "string", "minLength": 1 },
+          "brief": { "type": "string" },
+          "valid_at": { "type": "string", "format": "date-time" },
+          "ingested_at": { "type": "string", "format": "date-time" },
+          "is_correction": { "type": "boolean" },
+          "rehash_hidden_count": { "type": "integer", "minimum": 0 },
+          "badges": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["authority_tier", "authority_label", "epistemic_modality", "modality_label", "doc_kind"],
+            "properties": {
+              "authority_tier": { "type": "string", "enum": ["T1", "T2", "T3", "T4"] },
+              "authority_label": {
+                "type": "string",
+                "enum": ["T1 공식", "T2 기관", "T3 보도", "T4 비공식"]
+              },
+              "epistemic_modality": {
+                "type": "string",
+                "enum": ["FACT", "AMENDMENT", "PROCEDURE", "OPINION_HOLD"]
+              },
+              "modality_label": {
+                "type": "string",
+                "enum": ["발표 사실", "정정 Δ", "절차 진행", "전망·보류"]
+              },
+              "doc_kind": {
+                "type": "string",
+                "enum": ["filing", "bid", "notice_pr", "straight_news", "analysis_forecast", "rumor_xray"]
+              }
+            }
+          },
+          "match": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["calibrated_pct", "axes", "matched_cluster", "hop_distance", "is_blindspot"],
+            "properties": {
+              "calibrated_pct": { "type": "integer", "minimum": 0, "maximum": 100 },
+              "matched_cluster": { "type": "string", "minLength": 1 },
+              "hop_distance": { "type": "integer", "enum": [0, 1, 2] },
+              "is_blindspot": { "type": "boolean" },
+              "axes": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["entity_lens_maxsim", "novelty_delta", "source_authority", "opposing_signal"],
+                "properties": {
+                  "entity_lens_maxsim": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "novelty_delta": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "source_authority": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "opposing_signal": { "type": "number", "minimum": 0, "maximum": 1 }
+                }
+              }
+            }
+          },
+          "opposing": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["conflict_type", "consensus_facts", "divergent_premises"],
+            "properties": {
+              "conflict_type": {
+                "type": "string",
+                "enum": ["NONE", "AMENDS", "ATTACK", "UNDERCUT", "OPINION"]
+              },
+              "source_axis_bridge": { "type": "string" },
+              "consensus_facts": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "divergent_premises": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["side", "stakeholder_axis", "claim", "source_tier"],
+                  "properties": {
+                    "side": { "type": "string", "enum": ["A", "B", "COUNTER"] },
+                    "stakeholder_axis": { "type": "string" },
+                    "claim": { "type": "string" },
+                    "source_tier": { "type": "string", "enum": ["T1", "T2", "T3", "T4"] },
+                    "citation_span_id": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "provenance_spans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["claim_id", "source_doc_id", "quote", "char_start", "char_end", "verified"],
+              "properties": {
+                "claim_id": { "type": "string", "minLength": 1 },
+                "source_doc_id": { "type": "string", "minLength": 1 },
+                "quote": { "type": "string", "minLength": 1 },
+                "char_start": { "type": "integer", "minimum": 0 },
+                "char_end": { "type": "integer", "minimum": 0 },
+                "verified": { "type": "boolean" }
+              }
+            }
+          },
+          "extract": { "$ref": "#/$defs/unified_extract" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "unified_extract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provenance_hops",
+        "stance_gate",
+        "stance_polarity",
+        "neutral_bucket",
+        "framing_axis",
+        "hidden_premise",
+        "stakeholders",
+        "omissions",
+        "half_life",
+        "polarity_x",
+        "intensity_y"
+      ],
+      "properties": {
+        "provenance_hops": { "type": "integer", "enum": [0, 1, 2, 3] },
+        "stance_gate": { "type": "string", "enum": ["has_stance", "factual_only", "noise"] },
+        "stance_polarity": { "type": "string", "enum": ["support", "oppose", "mixed", "none"] },
+        "neutral_bucket": {
+          "type": "string",
+          "enum": ["primary_fact", "contested_core", "low_signal_noise", "directional"]
+        },
+        "framing_axis": {
+          "type": "string",
+          "enum": ["economic", "regulatory_risk", "tech_efficiency", "power_conflict", "sentiment"]
+        },
+        "hidden_premise": { "type": "string", "maxLength": 80 },
+        "stakeholders": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["gain", "risk", "decision_maker"],
+          "properties": {
+            "gain": {
+              "type": "array",
+              "maxItems": 3,
+              "items": { "type": "string", "minLength": 1, "maxLength": 40 }
+            },
+            "risk": {
+              "type": "array",
+              "maxItems": 3,
+              "items": { "type": "string", "minLength": 1, "maxLength": 40 }
+            },
+            "decision_maker": {
+              "type": "array",
+              "maxItems": 3,
+              "items": { "type": "string", "minLength": 1, "maxLength": 40 }
+            }
+          }
+        },
+        "omissions": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 80 }
+        },
+        "half_life": { "type": "string", "enum": ["hours", "weeks", "months", "years"] },
+        "polarity_x": { "type": "number", "minimum": -1, "maximum": 1 },
+        "intensity_y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "pragmatic_warning": { "type": "string", "maxLength": 120 }
+      }
+    }
+  }
+}

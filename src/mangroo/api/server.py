@@ -12,6 +12,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable
 
+from mangroo.collectors.base import KOREA_TIME, official_today
+from mangroo.collectors.registry import adapter_kind, load_registry
 from mangroo.config import (
     APP_ROOT,
     DEFAULT_DB_PATH,
@@ -23,9 +25,12 @@ from mangroo.config import (
 )
 from mangroo.engine.diff_xray import build_revision_diff, build_xray_card
 from mangroo.engine.lens_runner import ModelNeutralAdapter, cap_prompt_body, load_lens, score_event_for_lens
+from mangroo.models import resolve_extract
 from mangroo.engine.merger import EventMerger
 from mangroo.engine.pipeline import collect_sources, commit_receipts
 from mangroo.engine.verifier import FIREVerifier
+from mangroo.engine.more_reading import recommend
+from mangroo.engine.stance_balancer import balance
 from mangroo.security import (
     PolicyViolationError,
     SSRFBlockedError,
@@ -83,10 +88,20 @@ _CONTENT_TYPES = {
     ".png": "image/png",
     ".svg": "image/svg+xml",
     ".txt": "text/plain; charset=utf-8",
+    ".webmanifest": "application/manifest+json; charset=utf-8",
     ".webp": "image/webp",
     ".woff": "font/woff",
     ".woff2": "font/woff2",
 }
+_PUBLIC_ROOT_FILES = frozenset({"index.html", "app.html", "manifest.webmanifest", "sw.js"})
+_REQUIRED_PRIMARY_SOURCES = frozenset({"dart", "koneps"})
+
+
+def _collect_scope(query: str) -> str:
+    sources = urllib.parse.parse_qs(query, keep_blank_values=True).get("sources", ["core"])
+    if sources not in (["core"], ["all"]):
+        raise ValueError("sources must be core or all")
+    return sources[0]
 
 
 def resolve_public_file(url_path: str) -> tuple[int, Path | None]:
@@ -107,9 +122,9 @@ def resolve_public_file(url_path: str) -> tuple[int, Path | None]:
         return HTTPStatus.FORBIDDEN, None
     if any(part.endswith((".db", ".db-wal", ".db-shm", ".sqlite", ".sqlite3", ".sqlite3-wal", ".sqlite3-shm")) for part in lowered):
         return HTTPStatus.FORBIDDEN, None
-    if raw == "/index.html" or lowered == ["index.html"]:
-        index = APP_ROOT / "index.html"
-        return (HTTPStatus.OK, index) if index.is_file() else (HTTPStatus.NOT_FOUND, None)
+    if len(parts) == 1 and lowered[0] in _PUBLIC_ROOT_FILES:
+        target = APP_ROOT / lowered[0]
+        return (HTTPStatus.OK, target) if target.is_file() else (HTTPStatus.NOT_FOUND, None)
     if not lowered or lowered[0] != "assets":
         return HTTPStatus.NOT_FOUND, None
     root = (APP_ROOT / "assets").resolve()
@@ -142,19 +157,38 @@ class MangrooService:
         self.merger = EventMerger(self.ledger, self.index)
         self.verifier = FIREVerifier()
         self.llm = ModelNeutralAdapter(self.ledger)
+        self._last_collection: tuple[float, dt.date, list[dict[str, str]], bool] | None = None
 
     def close(self) -> None:
         self.ledger.close()
 
     def health(self) -> dict[str, Any]:
-        events = self.ledger.list_events(limit=500)
-        return {
+        with self.ledger.write_lock:
+            events = self.ledger.list_events(limit=500)
+            last = self._last_collection
+            collection = None
+            if last is not None:
+                _, day, sources, saw_primary = last
+                if day == official_today():
+                    since = dt.datetime.combine(day - dt.timedelta(days=1), dt.time.min, KOREA_TIME)
+                    changes = self.ledger.count_primary_changes(since)
+                    checked = {row["source"] for row in sources if row["status"] != "rest"}
+                    collection = {
+                        "sources": sources,
+                        "primary_changes": (
+                            changes if _REQUIRED_PRIMARY_SOURCES <= checked and (changes or not saw_primary) else None
+                        ),
+                    }
+        result = {
             "status": "ok",
             "backend": "fastapi" if FASTAPI_AVAILABLE else "stdlib",
             "sqlite_vec": SQLITE_VEC_AVAILABLE and self.index.uses_sqlite_vec,
             "journal_mode": self.ledger.journal_mode(),
             "event_count": len(events),
         }
+        if collection is not None:
+            result["collection"] = collection
+        return result
 
     def collect(
         self,
@@ -163,15 +197,38 @@ class MangrooService:
         timeout: float | None = None,
         fetchers: dict[str, Callable[..., bytes]] | None = None,
         feed_urls: list[str] | None = None,
+        sources: str = "core",
     ) -> dict[str, Any]:
+        if sources not in ("core", "all"):
+            raise ValueError("sources must be core or all")
+        started = time.monotonic()
+        day = official_today()
+        if not offline and feed_urls is None:
+            feed_urls = [
+                source["url"] for source in load_registry()["sources"]
+                if source["enabled"] and adapter_kind(source) == "rss"
+            ]
         receipts = collect_sources(
             offline=offline,
             fixtures_dir=self.fixtures_dir,
             timeout=FETCH_TIMEOUT_SEC if timeout is None else timeout,
             fetchers=fetchers,
             feed_urls=feed_urls,
+            extended=sources == "all",
         )
         ingested, merged_count = commit_receipts(self, receipts)
+        if not offline:
+            checks = [
+                {
+                    "source": r.source,
+                    "status": ("not_modified" if r.not_modified else "ok") if r.status == "ok" else "rest",
+                }
+                for r in receipts
+            ]
+            saw_primary = any(r.items for r in receipts if r.source in _REQUIRED_PRIMARY_SOURCES)
+            with self.ledger.write_lock:
+                if self._last_collection is None or started > self._last_collection[0]:
+                    self._last_collection = (started, day, checks, saw_primary)
         events = self.ledger.list_events(limit=500)
         return {
             "status": "ok",
@@ -198,7 +255,13 @@ class MangrooService:
             diff = build_revision_diff(history[-2]["body_text"], history[-1]["body_text"], max_lines=3)
             if not seen_text:
                 seen_text = history[-2]["body_text"]
-        xray = build_xray_card(event["body_text"], facts=event.get("facts"), seen_text=seen_text)
+        xray = build_xray_card(
+            event["body_text"],
+            facts=event.get("facts"),
+            seen_text=seen_text,
+            source=str(event.get("source") or ""),
+            title=str(event.get("title") or ""),
+        )
         # Verify concrete extracted fact claims (or explicit meta.quotes) against primary body_text.
         raw_quotes = list((event.get("meta") or {}).get("quotes") or [])
         if not raw_quotes:
@@ -220,7 +283,7 @@ class MangrooService:
             "verification": ver.to_dict(),
         }
 
-    def briefing(self, *, lens_id: str = "semi_sales", limit: int = 10) -> dict[str, Any]:
+    def briefing(self, *, lens_id: str = "semi_sales", limit: int = 10, live_llm: bool = True) -> dict[str, Any]:
         if limit < 1 or limit > 100:
             raise ValueError("limit must be between 1 and 100")
         lens = load_lens(lens_id, lenses_dir=self.lenses_dir)
@@ -234,7 +297,10 @@ class MangrooService:
         ranked: list[dict[str, Any]] = []
         for ev, scoring in scored[:limit]:
             enriched = self._enrich_event(ev)
-            brief = self.llm.summarize_event(ev, lens)
+            brief = self.llm.summarize_event(ev, lens, allow_network=live_llm)
+            extract = brief.get("extract") if isinstance(brief, dict) else None
+            if not isinstance(extract, dict):
+                extract = resolve_extract(ev)
             ranked.append(
                 {
                     "event_id": ev["event_id"],
@@ -247,6 +313,7 @@ class MangrooService:
                     "score": scoring["score"],
                     "scoring": scoring,
                     "brief": brief,
+                    "extract": extract,
                     "diff": enriched["diff"],
                     "xray": enriched["xray"],
                     "verification": enriched["verification"],
@@ -363,6 +430,7 @@ class MangrooService:
             "verdict": verdict.verdict,
             "rrf_score": float(top["rrf_score"]) if top else 0.0,
             "matched_event_id": str(top["event_id"]) if top else None,
+            "extract": card.get("extract") or resolve_extract({"text": analyzed}),
         }
 
     def trace_event(self, event_id: str) -> dict[str, Any] | None:
@@ -469,6 +537,34 @@ class MangrooService:
             "revision_count": folded["revision_count"],
         }
 
+    def dossier(self, corp: str) -> dict[str, Any] | None:
+        from mangroo.collectors.dossier import get_dossier
+
+        found = get_dossier(corp)
+        if found is None:
+            return None
+        return {"status": "ok", "dossier": found}
+
+    def reading(
+        self,
+        event_id: str,
+        *,
+        lens: str = "semi_sales",
+        depth: str = "실무",
+    ) -> dict[str, Any] | None:
+        event = self.ledger.get_event(event_id)
+        if not event:
+            return None
+        chosen = depth if depth in ("입문", "실무") else "실무"
+        return {
+            "status": "ok",
+            "event_id": event_id,
+            "lens": lens,
+            "depth": chosen,
+            "stance": balance([event]),
+            "reading": recommend(event, lens=lens, depth=chosen),
+        }
+
 
 def is_loopback_host(host: str) -> bool:
     """True only for a loopback peer. Host headers are not trusted."""
@@ -521,9 +617,13 @@ def create_app(service: MangrooService) -> Any:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/api/collect")
-    def api_collect(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    def api_collect(request: Request, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        try:
+            sources = _collect_scope(request.url.query)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
         offline = True if not payload else bool(payload.get("offline", True))
-        return service.collect(offline=offline)
+        return service.collect(offline=offline, sources=sources)
 
     @app.post("/api/xray")
     def api_xray(payload: dict[str, Any]) -> dict[str, Any]:
@@ -551,12 +651,47 @@ def create_app(service: MangrooService) -> Any:
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    @app.get("/api/dossier/{corp:path}")
+    def api_dossier(corp: str) -> Any:
+        row = service.dossier(urllib.parse.unquote(corp))
+        if not row:
+            return JSONResponse(status_code=404, content={"error": "dossier not found"})
+        return row
+
+    @app.get("/api/reading/{event_id:path}")
+    def api_reading(event_id: str, lens: str = "semi_sales", depth: str = "실무") -> Any:
+        row = service.reading(urllib.parse.unquote(event_id), lens=lens, depth=depth)
+        if not row:
+            return JSONResponse(status_code=404, content={"error": "event not found"})
+        return row
+
     @app.get("/", response_class=HTMLResponse)
     def spa_index() -> Any:
         code, public = resolve_public_file("/")
         if code != HTTPStatus.OK or public is None:
             raise HTTPException(status_code=int(code), detail="index.html missing")
         return HTMLResponse(public.read_text(encoding="utf-8"))
+
+    @app.get("/app.html", response_class=HTMLResponse)
+    def spa_app() -> Any:
+        code, public = resolve_public_file("/app.html")
+        if code != HTTPStatus.OK or public is None:
+            raise HTTPException(status_code=int(code), detail="app.html missing")
+        return HTMLResponse(public.read_text(encoding="utf-8"))
+
+    @app.get("/manifest.webmanifest")
+    def pwa_manifest() -> Any:
+        code, public = resolve_public_file("/manifest.webmanifest")
+        if code != HTTPStatus.OK or public is None:
+            raise HTTPException(status_code=int(code), detail="manifest missing")
+        return Response(content=public.read_bytes(), media_type=_CONTENT_TYPES[".webmanifest"])
+
+    @app.get("/sw.js")
+    def pwa_sw() -> Any:
+        code, public = resolve_public_file("/sw.js")
+        if code != HTTPStatus.OK or public is None:
+            raise HTTPException(status_code=int(code), detail="sw.js missing")
+        return Response(content=public.read_bytes(), media_type=_CONTENT_TYPES[".js"])
 
     @app.get("/assets/{asset_path:path}")
     def spa_asset(asset_path: str) -> Any:
@@ -635,6 +770,24 @@ def create_stdlib_server(
                 else:
                     self._send_json(HTTPStatus.OK, detail)
                 return
+            if path.startswith("/api/dossier/"):
+                corp = urllib.parse.unquote(path[len("/api/dossier/"):])
+                row = service.dossier(corp)
+                if not row:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "dossier not found"})
+                else:
+                    self._send_json(HTTPStatus.OK, row)
+                return
+            if path.startswith("/api/reading/"):
+                event_id = urllib.parse.unquote(path[len("/api/reading/"):])
+                lens = (qs.get("lens") or ["semi_sales"])[0]
+                depth = (qs.get("depth") or ["실무"])[0]
+                row = service.reading(event_id, lens=lens, depth=depth)
+                if not row:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "event not found"})
+                else:
+                    self._send_json(HTTPStatus.OK, row)
+                return
             code, public = resolve_public_file(path)
             if code == HTTPStatus.OK and public is not None:
                 body = public.read_bytes()
@@ -666,8 +819,13 @@ def create_stdlib_server(
                     self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
                 return
             if path == "/api/collect":
+                try:
+                    sources = _collect_scope(parsed.query)
+                except ValueError as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
                 offline = bool(payload.get("offline", True))
-                self._send_json(HTTPStatus.OK, service.collect(offline=offline))
+                self._send_json(HTTPStatus.OK, service.collect(offline=offline, sources=sources))
                 return
             if path == "/api/xray":
                 try:

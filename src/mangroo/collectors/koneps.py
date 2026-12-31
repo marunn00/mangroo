@@ -9,9 +9,11 @@ import urllib.parse
 from pathlib import Path
 from typing import Any, Callable
 
-from mangroo.collectors.base import SourceReceipt, run_with_receipt
-from mangroo.config import DEFAULT_FIXTURES_DIR, FETCH_TIMEOUT_SEC, KONEPS_CHUNK_DAYS, MAX_RETRIES
-from mangroo.security import safe_fetch_bytes, sanitize_untrusted_text
+from mangroo.collectors.base import SourceReceipt, official_today, run_with_receipt
+from mangroo.collectors.http_gate import fetch_url
+from mangroo.collectors.hwpx_parser import extract_hwpx_text
+from mangroo.config import DEFAULT_FIXTURES_DIR, FETCH_TIMEOUT_SEC, KONEPS_CHUNK_DAYS
+from mangroo.security import sanitize_untrusted_text
 
 KONEPS_API_ENDPOINTS = {
     "pre_spec": "https://apis.data.go.kr/1230000/HrcspSsstndrdInfoService/getPublicPrcureThngInfoThng",
@@ -212,19 +214,75 @@ def join_koneps_3stage(
     return canonical_docs
 
 
+def _items_from_koneps_payload(parsed: Any) -> list[dict[str, Any]]:
+    if not isinstance(parsed, dict):
+        return []
+    items = parsed.get("response", {}).get("body", {}).get("items", [])
+    if isinstance(items, dict):
+        items = items.get("item", items)
+    if isinstance(items, dict):
+        items = [items]
+    elif not isinstance(items, list):
+        items = []
+    return [row for row in items if isinstance(row, dict)]
+
+
+def _attach_hwpx(
+    docs: list[dict[str, Any]],
+    rows: list[dict[str, Any]],
+    *,
+    fetcher: Callable[..., Any] | None,
+    timeout: float,
+    cache_path: Path | None,
+) -> None:
+    """A failed .hwpx degrades that attachment only. The notice itself stays."""
+    for row in rows:
+        raw_url = str(row.get("ntceSpecDocUrl1") or "").strip()
+        path = urllib.parse.urlparse(raw_url).path
+        if not path.lower().endswith(".hwpx"):
+            continue
+        no = str(row.get("bidNtceNo") or "").strip()
+        ord_no = str(row.get("bidNtceOrd") or "00").zfill(2)
+        try:
+            resp = fetch_url(
+                raw_url,
+                timeout=timeout,
+                fetcher=fetcher,
+                cache_path=cache_path,
+                source_id="koneps",
+                attempts=3,
+            )
+            if resp.error or resp.not_modified or not resp.body:
+                raise RuntimeError(resp.error or "empty hwpx")
+            text = extract_hwpx_text(resp.body)
+        except Exception:
+            for doc in docs:
+                meta = doc.get("meta") or {}
+                if meta.get("bidNtceNo") == no and meta.get("bidNtceOrd") == ord_no:
+                    meta["hwpx_status"] = "degraded"
+            continue
+        for doc in docs:
+            meta = doc.get("meta") or {}
+            if meta.get("bidNtceNo") == no and meta.get("bidNtceOrd") == ord_no:
+                doc["raw_text"] = sanitize_untrusted_text(f"{doc['raw_text']}\n{text}")
+                doc["summary"] = doc["raw_text"][:280]
+                meta["hwpx_status"] = "ok"
+
+
 def collect_koneps(
     *,
     offline: bool = True,
     fixture_path: Path | None = None,
     service_key: str | None = None,
-    start_date: dt.date | str = "2026-12-15",
-    end_date: dt.date | str = "2026-12-22",
-    fetcher: Callable[..., bytes] | None = None,
+    start_date: dt.date | str | None = None,
+    end_date: dt.date | str | None = None,
+    fetcher: Callable[..., Any] | None = None,
     timeout: float = FETCH_TIMEOUT_SEC,
+    cache_path: Path | None = None,
 ) -> SourceReceipt:
     """Collect 3-stage KONEPS procurement data using 7-day chunk splitting."""
 
-    def _run() -> list[dict[str, Any]]:
+    def _run() -> list[dict[str, Any]] | None:
         if offline:
             path = fixture_path or (DEFAULT_FIXTURES_DIR / "koneps_3stage.json")
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -238,9 +296,12 @@ def collect_koneps(
         if not key:
             raise RuntimeError("KONEPS_SERVICE_KEY is not configured")
 
-        fetch_fn = fetcher or safe_fetch_bytes
         buckets: dict[str, list[dict[str, Any]]] = {"pre_spec": [], "bid_notice": [], "award": []}
-        for chunk_start, chunk_end in split_date_chunks(start_date, end_date, days=KONEPS_CHUNK_DAYS):
+        today = official_today()
+        every_unchanged = True
+        for chunk_start, chunk_end in split_date_chunks(
+            start_date or (today - dt.timedelta(days=1)), end_date or today, days=KONEPS_CHUNK_DAYS,
+        ):
             params = urllib.parse.urlencode(
                 {
                     "serviceKey": key,
@@ -254,25 +315,38 @@ def collect_koneps(
             )
             for stage, endpoint in KONEPS_API_ENDPOINTS.items():
                 url = f"{endpoint}?{params}"
-                last_err: Exception | None = None
-                for _ in range(MAX_RETRIES + 1):
-                    try:
-                        raw = fetch_fn(url, timeout=timeout)
-                        parsed = json.loads(raw.decode("utf-8"))
-                        items = parsed.get("response", {}).get("body", {}).get("items", [])
-                        if isinstance(items, dict):
-                            items = items.get("item", items)
-                        if isinstance(items, dict):
-                            items = [items]
-                        elif not isinstance(items, list):
-                            items = []
-                        buckets[stage].extend(items)
-                        last_err = None
-                        break
-                    except Exception as exc:
-                        last_err = exc
-                if last_err is not None:
-                    raise last_err
-        return join_koneps_3stage(buckets["pre_spec"], buckets["bid_notice"], buckets["award"])
+                resp = fetch_url(
+                    url,
+                    timeout=timeout,
+                    fetcher=fetcher,
+                    cache_path=cache_path,
+                    source_id="koneps",
+                    attempts=3,
+                )
+                if resp.not_modified:
+                    continue
+                every_unchanged = False
+                if resp.error:
+                    raise RuntimeError(resp.error)
+                payload = json.loads(resp.text)
+                response = payload.get("response", {})
+                header = response.get("header", {})
+                if (
+                    resp.status != 200 or str(header.get("resultCode", "00")) not in {"0", "00"}
+                    or not isinstance(response.get("body"), dict)
+                ):
+                    raise RuntimeError("나라장터 원문 확인 실패")
+                buckets[stage].extend(_items_from_koneps_payload(payload))
+        if every_unchanged:
+            return None
+        docs = join_koneps_3stage(buckets["pre_spec"], buckets["bid_notice"], buckets["award"])
+        _attach_hwpx(
+            docs,
+            [*buckets["pre_spec"], *buckets["bid_notice"], *buckets["award"]],
+            fetcher=fetcher,
+            timeout=timeout,
+            cache_path=cache_path,
+        )
+        return docs
 
     return run_with_receipt("koneps", _run)

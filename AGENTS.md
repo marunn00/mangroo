@@ -11,9 +11,9 @@
 ## 폴더 소유
 
 - 담당 A: `src/mangroo/storage`, `src/mangroo/engine`, `src/mangroo/collectors`, `scripts/`, `tests/`.
-- 담당 B: `index.html`, `assets/`, `lenses/`, `fixtures/`, `docs/`.
+- 담당 B: `app.html`, `manifest.webmanifest`, `sw.js`, `index.html`(동결), `assets/`, `lenses/`, `fixtures/`, `docs/`.
 - 공용 `contracts/`와 `api/server.py`는 수정 전 한 줄로 합의한다.
-- `index.html`은 동시에 고치지 않는다.
+- `app.html`과 `index.html`은 동시에 고치지 않는다.
 
 ## 금지
 
@@ -23,5 +23,6 @@
 
 ## 범위
 
-- 새 비즈니스 기능은 넣지 않는다. 뼈대, 안정성, 2인 온보딩, 보안 마감만 한다.
+- `index.html`은 과제 소개 페이지로 동결한다. 실앱·발표·QR 최소 PWA 작업은 `docs/FRONTEND_DIRECTION.md`와 `contracts/briefing_v2.schema.json`을 따른다.
+- MVP 글 대상은 공시·입찰·고시/보도자료·기사·전망 5종과 즉석 X-Ray 루머 텍스트로 제한한다(논문·상품·위키 토끼굴 제외).
 - 외부 패키지 설치와 `git push`는 사람이 승인하기 전에는 하지 않는다.
