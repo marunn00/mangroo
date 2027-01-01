@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="望樓 MANGROO 아이콘">
+  <rect width="512" height="512" rx="108" fill="#1A1E1C"/>
+  <polygon points="410,320 320,410 192,410 102,320 102,192 192,102 320,102 410,192" fill="none" stroke="#F4F1EA" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M150 226 256 132 362 226M184 226V356M328 226V356M256 132V364" fill="none" stroke="#E8925C" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="242" r="14" fill="#F4F1EA"/>
+</svg>

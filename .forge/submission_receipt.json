@@ -1,0 +1,1515 @@
+{
+  "measured_at": "2026-12-31T12:09:57.642742+00:00",
+  "gates": {
+    "G1": {
+      "passed": true,
+      "files": {
+        "src/mangroo": 50,
+        "contracts": 6,
+        "docs": 14,
+        "lenses": 4,
+        "deck": 0,
+        "v2/docs": 4,
+        "v2/backend": 40,
+        "v2/web/src": 45
+      },
+      "skill_lines": 38,
+      "skill_installed": true,
+      "missing": [
+        "MANGROO_A_TO_Z_GUIDE.md",
+        "deck"
+      ],
+      "decisions": [
+        {
+          "feature": "기사·가설·후속 질문·STORM·보관함",
+          "initial": "LIVE",
+          "action": "WIRE_NOW"
+        },
+        {
+          "feature": "기사 검색·수집·벡터·아침 배달",
+          "initial": "LIVE",
+          "action": "WIRE_NOW"
+        },
+        {
+          "feature": "연표·정정 가중·역전 PageRank",
+          "initial": "LIVE",
+          "action": "WIRE_NOW"
+        },
+        {
+          "feature": "공시 3개년·손익·반론·렌즈·인용 열기",
+          "initial": "LIVE",
+          "action": "WIRE_NOW"
+        },
+        {
+          "feature": "후보 4역할·본문 공유·압축·8비트 검색",
+          "initial": "DORMANT",
+          "action": "WIRE_NOW"
+        },
+        {
+          "feature": "마크다운 설명서·레드라인·LORE",
+          "initial": "DORMANT",
+          "action": "WIRE_NOW"
+        },
+        {
+          "feature": "CAMS 원문·인용 위치",
+          "initial": "DRIFT",
+          "action": "WIRE_NOW"
+        },
+        {
+          "feature": "화자의 입장 변화",
+          "initial": "DORMANT",
+          "action": "WIRE_NOW"
+        },
+        {
+          "feature": "HWPX 본문·표",
+          "initial": "DORMANT",
+          "action": "WIRE_NOW"
+        },
+        {
+          "feature": "오프라인 공개 예시",
+          "initial": "DRIFT",
+          "action": "WIRE_NOW"
+        },
+        {
+          "feature": "MCP·기동",
+          "initial": "DRIFT",
+          "action": "WIRE_NOW"
+        },
+        {
+          "feature": "구형 원장·정정 이력·그래프·벡터·분석 저장·감쇠",
+          "initial": "DORMANT",
+          "action": "KEEP_ISOLATED"
+        },
+        {
+          "feature": "입찰·고시·공시·RSS·GDELT·위키·HTML 차이 수집",
+          "initial": "DORMANT",
+          "action": "KEEP_ISOLATED"
+        },
+        {
+          "feature": "12필드·중립 분리·2축 지도·4개 렌즈·근거 병합·추가 읽기",
+          "initial": "DRIFT",
+          "action": "KEEP_ISOLATED"
+        },
+        {
+          "feature": "기존 발표 셸·QR·2.8초 전환",
+          "initial": "DRIFT",
+          "action": "KEEP_ISOLATED"
+        },
+        {
+          "feature": "설명서·레드라인 이외 낯섦 조절, 전문가 충돌, 관심사 변화, 지문, 번역, 실패 재사용, 개념 연결",
+          "initial": "DORMANT",
+          "action": "KEEP_ISOLATED"
+        },
+        {
+          "feature": "해외 공시·실물통계·시점별 개정·전재·국외 반론·평가·기검증 주장·첨부 변환",
+          "initial": "DORMANT",
+          "action": "KEEP_ISOLATED"
+        },
+        {
+          "feature": "제출 스킬·실측 영수증",
+          "initial": "MISSING",
+          "action": "WIRE_NOW"
+        },
+        {
+          "feature": "MANGROO_A_TO_Z_GUIDE.md·deck/",
+          "initial": "MISSING",
+          "action": "KEEP_ISOLATED"
+        }
+      ],
+      "direct_imports": [
+        "mangroo.collectors.hwpx_parser",
+        "mangroo.config",
+        "mangroo.storage.chunker",
+        "mangroo.storage.intelligence_views",
+        "mangroo.storage.read_memory",
+        "mangroo.storage.reader_profile"
+      ],
+      "dormant_candidates": [
+        "mangroo.api.server",
+        "mangroo.collectors.base",
+        "mangroo.collectors.dart",
+        "mangroo.collectors.dossier",
+        "mangroo.collectors.frontier_feeds",
+        "mangroo.collectors.gdelt",
+        "mangroo.collectors.html_diff",
+        "mangroo.collectors.http_gate",
+        "mangroo.collectors.koneps",
+        "mangroo.collectors.normalizer",
+        "mangroo.collectors.registry",
+        "mangroo.collectors.rss",
+        "mangroo.collectors.wiki",
+        "mangroo.engine.article_analyzer",
+        "mangroo.engine.diff_xray",
+        "mangroo.engine.lens_runner",
+        "mangroo.engine.merger",
+        "mangroo.engine.more_reading",
+        "mangroo.engine.pipeline",
+        "mangroo.engine.stance_balancer",
+        "mangroo.engine.storm_bridge",
+        "mangroo.engine.synthesizer",
+        "mangroo.engine.verifier",
+        "mangroo.mcp_server",
+        "mangroo.models",
+        "mangroo.ports.getme_core",
+        "mangroo.ports.getme_factcheck",
+        "mangroo.ports.getme_research",
+        "mangroo.ports.getme_text",
+        "mangroo.security",
+        "mangroo.storage.analysis_store",
+        "mangroo.storage.analytics_views",
+        "mangroo.storage.claim_store",
+        "mangroo.storage.graph",
+        "mangroo.storage.hybrid_index",
+        "mangroo.storage.ledger",
+        "mangroo.storage.shadow_decay",
+        "mangroo.storage.vector_store"
+      ],
+      "note": "직접 가져오지 않는 구형 모듈 후보. 간접 호출·별도 MCP는 판정표와 동작으로 구분.",
+      "api_paths": [
+        "/api/v2/analyze/stream",
+        "/api/v2/codex/review",
+        "/api/v2/codex/status",
+        "/api/v2/feedback",
+        "/api/v2/followup/stream",
+        "/api/v2/history",
+        "/api/v2/journal",
+        "/api/v2/library",
+        "/api/v2/library/folders",
+        "/api/v2/library/read/{key}",
+        "/api/v2/library/{folder}/daily",
+        "/api/v2/library/{folder}/refresh",
+        "/api/v2/library/{folder}/save",
+        "/api/v2/press",
+        "/api/v2/press/refresh",
+        "/api/v2/reading/{key}",
+        "/api/v2/storm"
+      ],
+      "unconnected_candidates": [],
+      "dead_controls": 0
+    },
+    "G2": {
+      "passed": true,
+      "snapshot_bytes": 388135,
+      "snapshot_kb": 388.135,
+      "atomic_failure_preserved": true,
+      "ledger_structure": true,
+      "ledger_passes": 4,
+      "ledger_unverified": 2,
+      "wal_restart": true,
+      "journal_mode": "wal"
+    },
+    "G3": {
+      "passed": true,
+      "public_claims": 7,
+      "verified_without_evidence": 0,
+      "public_spans": 18,
+      "blocked_urls": 0,
+      "chunk_schema": true,
+      "leaks": {
+        "scanned_text_files": 259,
+        "forbidden_files": 0,
+        "pattern_hits": 0,
+        "passed": true,
+        "excluded": "동결 페이지·HTML·환경 파일 내용·바이너리·개인 기록·제외 폴더"
+      }
+    },
+    "G4": {
+      "passed": true,
+      "browser_version": "160.0.8195.19",
+      "offline": {
+        "passed": true,
+        "actions": [
+          {
+            "control": "public_sample",
+            "passed": true
+          },
+          {
+            "control": "chart",
+            "passed": true
+          },
+          {
+            "control": "chart_step",
+            "passed": true
+          }
+        ],
+        "errors": [],
+        "stage": "chart",
+        "worker_reload": true,
+        "excerpt": true,
+        "chart": true,
+        "screenshot": "g4-offline-chart.png",
+        "unverified_external_images": 7,
+        "public_font_requests": 25
+      },
+      "unverified_external_images": 35,
+      "viewports": [
+        {
+          "width": 1440,
+          "height": 900,
+          "theme": "light",
+          "scenes": [
+            {
+              "scene": "home",
+              "actions": [],
+              "passed": true,
+              "screenshot": "g4-1440x900-light-home.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 5,
+                "empty_panels": [],
+                "controls": 34,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 63,
+                  "minimum": 6.135422532489948,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "light",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "analysis",
+              "actions": [
+                {
+                  "control": "public_sample",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-1440x900-light-analysis.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 5,
+                "empty_panels": [],
+                "controls": 51,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 88,
+                  "minimum": 6.135422532489948,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "light",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 7
+            },
+            {
+              "scene": "journal",
+              "actions": [
+                {
+                  "control": "timeline",
+                  "passed": true
+                },
+                {
+                  "control": "role",
+                  "passed": true,
+                  "candidates": 4
+                },
+                {
+                  "control": "year",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-1440x900-light-journal.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 11,
+                "empty_panels": [],
+                "controls": 101,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 159,
+                  "minimum": 6.135422532489948,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "light",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "financial",
+              "actions": [
+                {
+                  "control": "financial",
+                  "passed": true,
+                  "years": [
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ]
+                  ]
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-1440x900-light-financial.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 16,
+                "empty_panels": [],
+                "controls": 112,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 269,
+                  "minimum": 6.135422532489948,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "light",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "chart",
+              "actions": [
+                {
+                  "control": "chart",
+                  "passed": true
+                },
+                {
+                  "control": "chart_step",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-1440x900-light-chart.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 20,
+                "empty_panels": [],
+                "controls": 121,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 210,
+                  "minimum": 6.135422532489948,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "light",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "notebook",
+              "actions": [
+                {
+                  "control": "library",
+                  "passed": true
+                },
+                {
+                  "control": "notebook",
+                  "passed": true
+                },
+                {
+                  "control": "prompt",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-1440x900-light-notebook.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 2,
+                "empty_panels": [],
+                "controls": 27,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 35,
+                  "minimum": 5.9568613177452905,
+                  "failures": [],
+                  "complex_backgrounds": [
+                    "textarea:72"
+                  ]
+                },
+                "theme": "light",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            }
+          ],
+          "unverified_external_images": 7,
+          "public_font_requests": 36,
+          "passed": true
+        },
+        {
+          "width": 1440,
+          "height": 900,
+          "theme": "dark",
+          "scenes": [
+            {
+              "scene": "home",
+              "actions": [
+                {
+                  "control": "dark",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-1440x900-dark-home.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 5,
+                "empty_panels": [],
+                "controls": 34,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 63,
+                  "minimum": 8.195492157074424,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "dark",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "analysis",
+              "actions": [
+                {
+                  "control": "public_sample",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-1440x900-dark-analysis.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 11,
+                "empty_panels": [],
+                "controls": 100,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 156,
+                  "minimum": 7.4694426640022655,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "dark",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 7
+            },
+            {
+              "scene": "journal",
+              "actions": [
+                {
+                  "control": "timeline",
+                  "passed": true
+                },
+                {
+                  "control": "role",
+                  "passed": true,
+                  "candidates": 4
+                },
+                {
+                  "control": "year",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-1440x900-dark-journal.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 11,
+                "empty_panels": [],
+                "controls": 101,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 159,
+                  "minimum": 7.4694426640022655,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "dark",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "financial",
+              "actions": [
+                {
+                  "control": "financial",
+                  "passed": true,
+                  "years": [
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ]
+                  ]
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-1440x900-dark-financial.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 16,
+                "empty_panels": [],
+                "controls": 112,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 269,
+                  "minimum": 7.4694426640022655,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "dark",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "chart",
+              "actions": [
+                {
+                  "control": "chart",
+                  "passed": true
+                },
+                {
+                  "control": "chart_step",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-1440x900-dark-chart.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 20,
+                "empty_panels": [],
+                "controls": 121,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 210,
+                  "minimum": 7.4694426640022655,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "dark",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "notebook",
+              "actions": [
+                {
+                  "control": "library",
+                  "passed": true
+                },
+                {
+                  "control": "notebook",
+                  "passed": true
+                },
+                {
+                  "control": "prompt",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-1440x900-dark-notebook.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 2,
+                "empty_panels": [],
+                "controls": 27,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 35,
+                  "minimum": 7.5540118099707705,
+                  "failures": [],
+                  "complex_backgrounds": [
+                    "textarea:80"
+                  ]
+                },
+                "theme": "dark",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            }
+          ],
+          "unverified_external_images": 7,
+          "public_font_requests": 36,
+          "passed": true
+        },
+        {
+          "width": 900,
+          "height": 900,
+          "theme": "light",
+          "scenes": [
+            {
+              "scene": "home",
+              "actions": [],
+              "passed": true,
+              "screenshot": "g4-900x900-light-home.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 5,
+                "empty_panels": [],
+                "controls": 34,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 63,
+                  "minimum": 6.135422532489948,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "light",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "analysis",
+              "actions": [
+                {
+                  "control": "public_sample",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-900x900-light-analysis.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 11,
+                "empty_panels": [],
+                "controls": 100,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 156,
+                  "minimum": 6.135422532489948,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "light",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 7
+            },
+            {
+              "scene": "journal",
+              "actions": [
+                {
+                  "control": "timeline",
+                  "passed": true
+                },
+                {
+                  "control": "role",
+                  "passed": true,
+                  "candidates": 4
+                },
+                {
+                  "control": "year",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-900x900-light-journal.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 11,
+                "empty_panels": [],
+                "controls": 101,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 159,
+                  "minimum": 6.135422532489948,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "light",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "financial",
+              "actions": [
+                {
+                  "control": "financial",
+                  "passed": true,
+                  "years": [
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ]
+                  ]
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-900x900-light-financial.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 16,
+                "empty_panels": [],
+                "controls": 112,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 269,
+                  "minimum": 6.135422532489948,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "light",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "chart",
+              "actions": [
+                {
+                  "control": "chart",
+                  "passed": true
+                },
+                {
+                  "control": "chart_step",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-900x900-light-chart.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 28,
+                "empty_panels": [],
+                "controls": 162,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 315,
+                  "minimum": 6.061065153362901,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "light",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "notebook",
+              "actions": [
+                {
+                  "control": "library",
+                  "passed": true
+                },
+                {
+                  "control": "notebook",
+                  "passed": true
+                },
+                {
+                  "control": "prompt",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-900x900-light-notebook.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 2,
+                "empty_panels": [],
+                "controls": 27,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 35,
+                  "minimum": 5.9568613177452905,
+                  "failures": [],
+                  "complex_backgrounds": [
+                    "textarea:72"
+                  ]
+                },
+                "theme": "light",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            }
+          ],
+          "unverified_external_images": 7,
+          "public_font_requests": 36,
+          "passed": true
+        },
+        {
+          "width": 900,
+          "height": 900,
+          "theme": "dark",
+          "scenes": [
+            {
+              "scene": "home",
+              "actions": [
+                {
+                  "control": "dark",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-900x900-dark-home.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 5,
+                "empty_panels": [],
+                "controls": 34,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 63,
+                  "minimum": 8.195492157074424,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "dark",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "analysis",
+              "actions": [
+                {
+                  "control": "public_sample",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-900x900-dark-analysis.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 11,
+                "empty_panels": [],
+                "controls": 100,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 156,
+                  "minimum": 7.4694426640022655,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "dark",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 7
+            },
+            {
+              "scene": "journal",
+              "actions": [
+                {
+                  "control": "timeline",
+                  "passed": true
+                },
+                {
+                  "control": "role",
+                  "passed": true,
+                  "candidates": 4
+                },
+                {
+                  "control": "year",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-900x900-dark-journal.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 11,
+                "empty_panels": [],
+                "controls": 101,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 159,
+                  "minimum": 7.4694426640022655,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "dark",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "financial",
+              "actions": [
+                {
+                  "control": "financial",
+                  "passed": true,
+                  "years": [
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ],
+                    [
+                      "2023",
+                      "2024",
+                      "2025"
+                    ]
+                  ]
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-900x900-dark-financial.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 16,
+                "empty_panels": [],
+                "controls": 112,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 269,
+                  "minimum": 7.4694426640022655,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "dark",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "chart",
+              "actions": [
+                {
+                  "control": "chart",
+                  "passed": true
+                },
+                {
+                  "control": "chart_step",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-900x900-dark-chart.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 28,
+                "empty_panels": [],
+                "controls": 162,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 315,
+                  "minimum": 7.4694426640022655,
+                  "failures": [],
+                  "complex_backgrounds": []
+                },
+                "theme": "dark",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            },
+            {
+              "scene": "notebook",
+              "actions": [
+                {
+                  "control": "library",
+                  "passed": true
+                },
+                {
+                  "control": "notebook",
+                  "passed": true
+                },
+                {
+                  "control": "prompt",
+                  "passed": true
+                }
+              ],
+              "passed": true,
+              "screenshot": "g4-900x900-dark-notebook.png",
+              "metrics": {
+                "removed_terms": [],
+                "header_controls": 11,
+                "header_collisions": [],
+                "overflow_px": 0,
+                "panels": 2,
+                "empty_panels": [],
+                "controls": 27,
+                "dead_controls": [],
+                "contrast": {
+                  "checked": 35,
+                  "minimum": 7.5540118099707705,
+                  "failures": [],
+                  "complex_backgrounds": [
+                    "textarea:80"
+                  ]
+                },
+                "theme": "dark",
+                "reduced_motion": true
+              },
+              "errors": [],
+              "unverified_external_images": 0
+            }
+          ],
+          "unverified_external_images": 7,
+          "public_font_requests": 36,
+          "passed": true
+        }
+      ],
+      "coverage_gaps": [
+        "외부 이미지는 요청을 전송하지 않고 204로 처리합니다. 표시 여부는 미검증입니다.",
+        "오프라인 검사는 발췌와 도표 복원을 확인하며 연결 끊김에 따른 콘솔 오류는 판정하지 않습니다.",
+        "반도체 공개 예시 한 건과 기록된 조작만 실행합니다. 그 외 버튼은 정적 검사만 합니다.",
+        "대비는 DOM 색상과 조상 배경·불투명도 기준입니다. 이미지·그라데이션·겹침·가상 요소·캔버스 내부 문구는 보장하지 않습니다.",
+        "화면 캡처는 현재 뷰포트만 담습니다. 콘솔·페이지 오류 원문은 노출하지 않습니다."
+      ]
+    },
+    "G5": {
+      "build_exit": 0,
+      "tests": {
+        "passed": true,
+        "run": 137,
+        "passed_count": 137,
+        "failed": [],
+        "skipped": [],
+        "scope": [
+          "v2.backend.tests.test_annual",
+          "v2.backend.tests.test_claim",
+          "v2.backend.tests.test_codex_reader",
+          "v2.backend.tests.test_dispatch",
+          "v2.backend.tests.test_examples",
+          "v2.backend.tests.test_journal",
+          "v2.backend.tests.test_lean_vault",
+          "v2.backend.tests.test_library",
+          "v2.backend.tests.test_press",
+          "v2.backend.tests.test_role_vault",
+          "v2.backend.tests.test_unified_bridge",
+          "v2.backend.tests.test_v2",
+          "v2.backend.tests.test_vault_integration",
+          "test_convergence_entry",
+          "test_02_collectors_hwpx_security",
+          "test_18_claim_card_and_lore_boundary",
+          "test_21_chunk_provenance_and_eai_views",
+          "test_25_storm_3pack_and_mcp.StormPackTests.test_stdlib_storm_and_mcp"
+        ]
+      },
+      "public_benchmark": {
+        "public-gates": [
+          {
+            "checked": 4009,
+            "blocked_in_index": 0,
+            "verdicts": {
+              "불확실": 7
+            },
+            "rechecked": 7
+          }
+        ],
+        "public-corpus": [
+          {
+            "dates": [
+              "2000-01-05",
+              "2026-12-31",
+              27
+            ],
+            "providers": {
+              "공개 사례": 21,
+              "OpenDART": 15,
+              "Fed": 2243,
+              "기관 RSS": 33,
+              "언론 RSS": 8,
+              "위키백과": 376,
+              "HN": 1305,
+              "검색 발췌": 8
+            },
+            "urls": 3660,
+            "excerpts": 88,
+            "vectors": 3606,
+            "grok_mentions": {
+              "공개 사례": 8,
+              "검색 발췌": 1
+            }
+          }
+        ],
+        "text-storage": [
+          {
+            "raw": 486006,
+            "distinct": 399225,
+            "stored": 331686,
+            "pages": {
+              "metadata": 4096,
+              "records": 2072576,
+              "sqlite_schema": 4096,
+              "terms_config": 4096,
+              "terms_data": 327680,
+              "terms_docsize": 45056,
+              "terms_idx": 4096,
+              "texts": 385024
+            }
+          }
+        ],
+        "storage": [
+          {
+            "records": 4009,
+            "digest": "794b465fe9f5ae0fbd124d9ff787b381e4af3fc6606d99ffc953f1ca15a4aaed",
+            "before": 10551296,
+            "after": 2846720,
+            "same_fields": 9277440,
+            "control_ratio": 3.259,
+            "before_B": 2631.9,
+            "after_B": 710.08,
+            "ratio": 3.7065,
+            "build_ms": 153.39,
+            "extra": 0
+          }
+        ],
+        "integrity": [
+          {
+            "restored": 4009,
+            "fts_sets": 5
+          }
+        ],
+        "vectors": [
+          {
+            "norm_min": 1.5610584020614624,
+            "norm_max": 5.960162162780762,
+            "fp32": 6157824,
+            "int8": 1539456,
+            "binary": 192432,
+            "load_ms": 5.585
+          }
+        ],
+        "role-pool": [
+          {
+            "case": 0,
+            "candidates": {
+              "ANCHOR": 2,
+              "COUNTERWEIGHT": 6,
+              "PINPOINT": 9,
+              "BRIDGE": 1
+            },
+            "n": 10,
+            "p50": 8.4787,
+            "p95": 9.0299
+          },
+          {
+            "case": 1,
+            "candidates": {
+              "ANCHOR": 4,
+              "BRIDGE": 2,
+              "COUNTERWEIGHT": 2
+            },
+            "n": 10,
+            "p50": 4.7286,
+            "p95": 5.284
+          }
+        ],
+        "passed": true
+      },
+      "integration": {
+        "passed": true,
+        "live_api_paths": [
+          "/api/v2/analyze/stream",
+          "/api/v2/codex/review",
+          "/api/v2/codex/status",
+          "/api/v2/feedback",
+          "/api/v2/followup/stream",
+          "/api/v2/history",
+          "/api/v2/journal",
+          "/api/v2/library",
+          "/api/v2/library/folders",
+          "/api/v2/library/read/{key}",
+          "/api/v2/library/{folder}/daily",
+          "/api/v2/library/{folder}/refresh",
+          "/api/v2/library/{folder}/save",
+          "/api/v2/press",
+          "/api/v2/press/refresh",
+          "/api/v2/reading/{key}",
+          "/api/v2/storm"
+        ],
+        "journal": [
+          {
+            "period": {
+              "start": "2000-01-05",
+              "end": "2026-12-31"
+            },
+            "generation": 5,
+            "records": 4009,
+            "roles": [
+              "PINPOINT",
+              "ANCHOR",
+              "BRIDGE",
+              "COUNTERWEIGHT"
+            ],
+            "missing": [],
+            "source_excluded": true,
+            "financial_years": [
+              [
+                2025,
+                2024,
+                2023
+              ],
+              [
+                2025,
+                2024,
+                2023
+              ],
+              [
+                2025,
+                2024,
+                2023
+              ]
+            ]
+          },
+          {
+            "period": {
+              "start": "2000-01-05",
+              "end": "2026-12-31"
+            },
+            "generation": 5,
+            "records": 4009,
+            "roles": [
+              "ANCHOR",
+              "BRIDGE",
+              "COUNTERWEIGHT"
+            ],
+            "missing": [
+              "PINPOINT"
+            ],
+            "source_excluded": true,
+            "financial_years": []
+          }
+        ],
+        "analysis": "article",
+        "interrogation": "claim",
+        "storm": "extractive",
+        "launcher": "isolated --smoke"
+      },
+      "passed": true
+    }
+  },
+  "automated_pass": true,
+  "supplemental_checks": {
+    "journal_http": {
+      "method": "격리 서버 /api/v2/journal. 공개 예시별 첫 조회 제외 후 10회. 로컬 HTTP 응답 파싱 포함, p95는 최근접 순위.",
+      "records": 4009,
+      "samples": [
+        {"case": 0, "n": 10, "api_p50_ms": 32.544, "api_p95_ms": 58.06, "retrieval_p50_ms": 29.087, "rank_p50_ms": 0.491},
+        {"case": 1, "n": 10, "api_p50_ms": 27.639, "api_p95_ms": 32.56, "retrieval_p50_ms": 24.771, "rank_p50_ms": 0.268}
+      ]
+    },
+    "role_pool_method": "역할별 후보 선택만 측정. 질의 벡터와 사본을 준비하고 예열한 뒤 각 10회, 단위 ms. 전체 검색 응답과 다름.",
+    "storage_scope": "같은 필드로 비교한 공개 색인 사본의 크기. 운영 원본은 유지하며 전체 디스크 사용량 절감이나 100배 개선을 의미하지 않음.",
+    "visual_inspection": {
+      "screenshots": 24,
+      "offline_screenshots": 1,
+      "result": "두 폭과 두 테마에서 제목·연표·재무 막대·도표의 표시 영역을 확인함. 헤더 충돌이나 빈 패널을 발견하지 못함.",
+      "min_dom_contrast": 5.9568613177452905,
+      "checked_dom_samples": 3710
+    }
+  },
+  "independent_review": "PASS",
+  "review_details": {
+    "model": "gemini-4-hydrogen",
+    "effort": "high",
+    "scope": "제출 범위 G1~G5의 구현·회귀 결과·영수증·화면 캡처 표본 읽기 전용 교차 감사. 검토자가 빌드와 테스트를 별도로 실행하지 않음.",
+    "blocking_findings": 0,
+    "limitations": "DNS 고정은 기사 가져오기 경로 기준. 관리자용 공개 예시 갱신의 urlopen 경로는 대상이 아님. 나머지 미확인 항목은 unverified 참조."
+  },
+  "approval_requested": true,
+  "approval_scope": "제출용 최종 커밋과 PR 작성 승인 요청. 커밋·푸시·PR은 실행하지 않음.",
+  "unverified": [
+    "관리자용 공개 예시 갱신의 외부 요청 및 리디렉션 검증",
+    "외부 공급자·유료 모델 실호출",
+    "개인 원장과 개인 기록",
+    "고정 페이지를 읽는 루트 전체 검사",
+    "모든 주제에 대한 역할 선정 정확도",
+    "기존 서버 교체·배포",
+    "외부 이미지는 요청을 전송하지 않고 204로 처리합니다. 표시 여부는 미검증입니다.",
+    "오프라인 검사는 발췌와 도표 복원을 확인하며 연결 끊김에 따른 콘솔 오류는 판정하지 않습니다.",
+    "반도체 공개 예시 한 건과 기록된 조작만 실행합니다. 그 외 버튼은 정적 검사만 합니다.",
+    "대비는 DOM 색상과 조상 배경·불투명도 기준입니다. 이미지·그라데이션·겹침·가상 요소·캔버스 내부 문구는 보장하지 않습니다.",
+    "화면 캡처는 현재 뷰포트만 담습니다. 콘솔·페이지 오류 원문은 노출하지 않습니다."
+  ],
+  "failed_attempts": [
+    {
+      "measured_at": "2026-12-31T12:05:34.914868+00:00",
+      "failed_gates": [
+        "G2",
+        "G4"
+      ],
+      "ledger_structure": false,
+      "failed_tests": [],
+      "visual_errors": [
+        "blocked_request",
+        "console"
+      ],
+      "failed_scenes": [
+        "home",
+        "notebook"
+      ],
+      "min_contrast": 3.1084777452550774
+    }
+  ]
+}

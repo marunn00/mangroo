@@ -1,0 +1,96 @@
+.dissolve-stage {
+  will-change:opacity,transform,filter;
+}
+
+/* CSS-only mist arrive animation for fresh cards, quotes, and panels */
+@keyframes mist-arrive {
+  from { opacity:0; filter:blur(5px); transform:translateY(8px) }
+  to { opacity:1; filter:blur(0); transform:translateY(0) }
+}
+.mist-arrive {
+  animation:mist-arrive var(--dissolve,380ms) var(--ease-mist) both;
+}
+
+/* Santal architectural cover aperture sweep */
+@keyframes cover-unfold {
+  from { clip-path:inset(0 14% 0 14%); opacity:.15 }
+  to { clip-path:inset(0 0 0 0); opacity:1 }
+}
+.cover-frame {
+  position:relative;
+  background-image:
+    linear-gradient(90deg, color-mix(in srgb, var(--rule) 32%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--rule) 32%, transparent) 1px, transparent 1px);
+  background-size:50% 100%, 100% 100%;
+  background-position:0 0, right 0 top 0;
+  background-repeat:no-repeat;
+}
+.cover-mark {
+  position:absolute; top:var(--xs); font-family:var(--mono); font-size:var(--tiny);
+  color:var(--sub); pointer-events:none; user-select:none; line-height:1;
+}
+.cover-mark.is-tl { left:0 }
+.cover-mark.is-tr { right:0 }
+
+/* Illuminated text reveal — keeps WCAG AA >= 5.6:1 even before scroll, lights up smoothly */
+.illuminate-section {
+  margin-top:var(--home-space);
+  padding-block:var(--xxl);
+  border-top:1px solid var(--rule);
+  border-bottom:1px solid var(--rule);
+}
+.illuminate-copy {
+  margin:var(--sm) 0 0;
+  max-width:34ch;
+  font:450 clamp(1.45rem,2.75vw,2.35rem)/1.44 var(--sans);
+  letter-spacing:-.042em;
+  word-break:keep-all;
+}
+.lit-phrase {
+  --lit:1;
+  --sweep:100%;
+  position:relative;
+  color:color-mix(in srgb, var(--ink) calc(var(--lit) * 100%), var(--dim-ink));
+  transition:color var(--settle) linear;
+}
+.lit-phrase.is-full {
+  --lit:1;
+  --sweep:100%;
+  color:var(--ink);
+}
+.lit-phrase.is-emphasis {
+  font-style:italic;
+  font-weight:700;
+}
+[data-theme=dark] .lit-phrase.is-emphasis {
+  text-shadow:0 0 calc(var(--lit) * 20px) color-mix(in srgb, var(--signal) 34%, transparent);
+}
+.lit-phrase.is-underlined {
+  background-image:linear-gradient(var(--signal), var(--signal));
+  background-repeat:no-repeat;
+  background-position:0 100%;
+  background-size:var(--sweep) 2px;
+  padding-bottom:2px;
+}
+.illuminate-footer {
+  display:flex; flex-wrap:wrap; align-items:center; gap:var(--lg);
+  margin-top:var(--xl);
+  font-family:var(--mono); font-size:var(--small); color:var(--sub);
+}
+
+/* Inline subtle sweep highlight for headings & active insights */
+@keyframes text-glow-sweep {
+  0% { background-position:120% 0; filter:blur(2px) }
+  100% { background-position:-20% 0; filter:blur(0) }
+}
+.glow-reveal {
+  animation:mist-arrive var(--dissolve,380ms) var(--ease-mist) both;
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .dissolve-stage,
+  .mist-arrive,
+  .glow-reveal { animation:none; filter:none; transform:none; opacity:1 }
+  .lit-phrase { --lit:1; --sweep:100%; color:var(--ink); text-shadow:none; transition:none }
+  .cover-frame { background-image:none }
+}

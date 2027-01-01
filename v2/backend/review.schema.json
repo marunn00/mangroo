@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "observation": {"type": "string"},
+    "quote": {"type": "string"},
+    "question": {"type": "string"}
+  },
+  "required": ["observation", "quote", "question"]
+}

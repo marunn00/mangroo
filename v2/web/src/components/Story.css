@@ -1,0 +1,148 @@
+[data-scrolly], [data-alternatives], [data-hero] {
+  --story-accent: color-mix(in srgb, var(--blue) 65%, var(--ink));
+  font-variant-numeric: tabular-nums;
+}
+[data-hero] .numbers { container-type:inline-size; flex-wrap:wrap }
+[data-hero] .numbers div { flex:1 1 0; border-top:1px solid var(--rule); padding-top:var(--sm) }
+[data-hero] .numbers div:last-child:nth-child(3) { flex-grow:.65 }
+[data-hero] .numbers div dd { font-size:clamp(1.32rem,6.2cqw,3.2rem); font-weight:750; letter-spacing:-.065em }
+[data-hero] .numbers dd em { font-size:.5em; font-style:normal; letter-spacing:-.045em; margin-left:var(--s) }
+[data-hero] .numbers sup { color:var(--blue); font-weight:700 }
+[data-hero] .photo a, [data-scrolly] .story-originals a, [data-scrolly] .story-mark a {
+  color:var(--story-accent); text-decoration:underline; text-underline-offset:var(--s)
+}
+[data-scrolly] { --story-top:56px; margin-bottom:var(--xxl) }
+[data-scrolly] .mini {
+  top:var(--story-top); justify-content:space-between; align-items:center;
+  border-block:1px solid var(--ink); padding:var(--xs); overflow:visible
+}
+[data-scrolly] .mini nav { display:flex; gap:var(--md) }
+[data-scrolly] .mini button, [data-scrolly] .mini select {
+  min-height:var(--space); font:600 var(--small) var(--sans); border-bottom:2px solid transparent
+}
+[data-scrolly] .mini button span, [data-scrolly] .story-copy small { font:700 var(--tiny) var(--mono); color:var(--sub) }
+[data-scrolly] .story-copy { color:var(--sub); transition:color var(--tone) }
+[data-scrolly] .beat[data-active=true] .story-copy { color:var(--ink) }
+[data-scrolly] .mini button:is([aria-current],:hover) {
+  color:var(--story-accent); border-bottom-color:currentColor
+}
+[data-scrolly] .mini select {
+  background:var(--paper); padding-inline:var(--xs); color:var(--ink); cursor:pointer
+}
+[data-scrolly] .beat, [data-scrolly] .story-tool { scroll-margin-top:var(--story-top) }
+[data-scrolly] .story-tool { padding-block:var(--md) }
+[data-scrolly] .story-tool > button { color:var(--story-accent); min-height:var(--space) }
+[data-scrolly] .story-copy h2 { margin-block:var(--xs) var(--md); font-size:clamp(1.4rem,2.2vw,2rem) }
+[data-scrolly] .story-copy mark { display:inline-block; color:var(--story-accent); margin-top:var(--md) }
+[data-scrolly] .beat[data-active=true] .story-copy small {
+  color:var(--story-accent); border-left:var(--s) solid currentColor; padding-left:var(--xs)
+}
+[data-scrolly] [data-canvas] { min-height:0; padding-block:var(--lg) }
+[data-scrolly] .bridge > :only-child { grid-column:1/-1 }
+[data-scrolly] [data-canvas]:empty { display:none }
+[data-scrolly] .story-mark { border-bottom:1px solid var(--rule); font-size:var(--small) }
+[data-scrolly] .story-mark summary {
+  display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center;
+  gap:var(--xs); padding:var(--sm) var(--xs); min-height:var(--wide)
+}
+[data-scrolly] .story-mark summary::-webkit-details-marker { display:none }
+[data-scrolly] .story-mark summary b { font-size:var(--lead); letter-spacing:-.025em }
+[data-scrolly] .story-mark:is([open],:hover) { background:var(--sheet) }
+[data-scrolly] .mark-link { font-size:var(--tiny); color:var(--story-accent) }
+[data-scrolly] .mark-link::after { content:' +' }
+[data-scrolly] [open] .mark-link::after { content:' −' }
+[data-scrolly] .story-mark blockquote { padding-inline:var(--sm); border-left:2px solid var(--story-accent) }
+[data-scrolly] .story-mark a { display:inline-block; padding:var(--sm) }
+[data-scrolly] .story-sectors summary { grid-template-columns:minmax(6em,1fr) minmax(0,3fr) auto }
+[data-scrolly] .story-sectors b { font-size:var(--unit) }
+.weather-map > p { color:var(--sub); font-size:var(--small); margin-block:var(--xs) var(--lg) }
+.weather-map section {
+  display:grid; grid-template-columns:9rem minmax(0,1fr); align-items:start;
+  border-top:1px solid var(--rule); border-left:4px solid var(--tone); padding:var(--md);
+  --tone:var(--sub); background:color-mix(in srgb,var(--tone) 5%,var(--sheet))
+}
+.weather-map section[data-tone=clear] { --tone:var(--green) }
+.weather-map section[data-tone=fair] { --tone:var(--blue) }
+.weather-map section[data-tone=cloudy] { --tone:var(--signal) }
+.weather-map h4 { display:flex; align-items:center; gap:var(--xs); font-weight:650; min-height:var(--space); font-size:var(--small) }
+.weather-map h4 svg { color:var(--tone); width:1.45rem; height:1.45rem }
+.weather-map h4 span { font-variant-numeric:tabular-nums; color:var(--sub) }
+.weather-map section>div { display:flex; flex-wrap:wrap; gap:var(--xs) }
+[data-scrolly] .weather-map .story-mark { border:1px solid var(--rule); background:var(--sheet) }
+[data-scrolly] .weather-map .story-mark[open] { width:100%; padding-bottom:var(--sm) }
+[data-scrolly] .weather-map .story-mark summary { display:flex; min-height:var(--space); padding:var(--xs) var(--sm) }
+[data-scrolly] .weather-map .story-mark b { font-size:var(--unit) }
+[data-scrolly] .weather-map .mark-link { font-size:0 }
+.weather-map .mark-link::after { font-size:var(--unit); color:var(--sub) }
+@media(max-width:640px){ .weather-map section { grid-template-columns:1fr; padding:var(--sm) } }
+[data-scrolly] .story-axis { display:flex; justify-content:space-between; padding-inline:var(--xs) }
+.story-track { grid-column:1/-1; position:relative; background:var(--rule); height:var(--xs) }
+.story-track :is(i,em) { position:absolute; inset-block:0 }
+.story-track em { border-left:1px solid var(--ink); inset-block:calc(-1 * var(--s)) }
+.annual-results, .milestones { color:var(--ink); font-variant-numeric:tabular-nums; word-break:keep-all; overflow-wrap:anywhere }
+.annual-results > section { margin-top:var(--sm); padding:var(--md) var(--lg); background:var(--sheet); border:1px solid var(--rule); border-radius:var(--xs) }
+.annual-results h3 { font-size:var(--lead); font-weight:700 }
+.annual-results h4 { font-weight:600; margin-block:var(--xs) var(--s); font-size:var(--small) }
+.annual-results h4 span { display:block; color:var(--ink); font-size:var(--unit); margin-block:var(--s) var(--xs) }
+.annual-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr)); gap:var(--xxl) }
+.annual-metrics li { display:grid; grid-template-columns:auto minmax(0,1fr) 5em 4.5em; gap:var(--xs); align-items:center; padding-block:var(--s); font-size:var(--small) }
+.annual-metrics .story-track { grid-column:2 }
+.annual-metrics strong { grid-column:3; text-align:right }
+.annual-metrics small { text-align:right }
+.annual-filings, .milestones header { display:flex; align-items:center; flex-wrap:wrap; gap:var(--sm); font-size:var(--small) }
+.annual-filings a, .milestones button { padding-block:var(--xs) }
+.annual-results p, .annual-results small, .milestones small { color:var(--sub); font-size:var(--small) }
+.milestones { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:var(--sm); margin-top:var(--md) }
+.milestones li { padding:var(--sm); background:var(--sheet); border-left:var(--s) solid var(--blue) }
+.milestones time { font-weight:700 }
+.milestones button { margin-left:auto }
+.milestones li > div { display:grid; gap:var(--s); margin-top:var(--xs); font-size:var(--small) }
+.annual-filings a, .milestones :is(a,button) { color:color-mix(in srgb,var(--blue) 65%,var(--ink)); text-decoration:underline; text-underline-offset:var(--s) }
+:is(.annual-filings,.milestones) :focus-visible { outline:2px solid var(--ink); outline-offset:var(--s) }
+[data-scrolly] .story-originals { max-width:48rem; margin-inline:auto }
+[data-scrolly] .story-originals :is(h2,h3,figure) { margin-block:var(--xl) var(--sm) }
+[data-scrolly] .story-originals img { object-fit:contain }
+[data-scrolly] .story-table { overflow:auto }
+[data-scrolly] .story-table table { width:100%; white-space:nowrap }
+[data-scrolly] .story-table :is(td,th,caption) { padding:var(--xs); border-bottom:1px solid var(--rule) }
+[data-alternatives] .story-axes { gap:var(--md); margin-top:var(--lg) }
+[data-alternatives] .story-axes article { padding:var(--md); border:none; border-top:2px solid var(--ink) }
+[data-alternatives] .story-axes h3 { margin-bottom:var(--md) }
+[data-alternatives] .story-axes h3 small { font-family:var(--sans); color:var(--story-accent) }
+[data-alternatives] .story-axes a { color:var(--story-accent); font-weight:600 }
+[data-alternatives] .story-axes a:hover { text-decoration:underline }
+[data-alternatives] .story-axes p { color:var(--sub); font-size:var(--small) }
+[data-alternatives] .story-axes img { flex:none }
+[data-alternatives] .outlet-monogram { flex:none; display:grid; place-items:center; background:var(--ink); color:var(--sheet) }
+@media (min-width:960px) {
+  [data-scrolly] .scrolly-grid { grid-template-columns:minmax(0, 42fr) minmax(0, 58fr); gap:var(--xl) }
+  [data-scrolly] .beat:last-child { min-height:calc(100dvh - var(--story-top) - 4rem) }
+  [data-scrolly] .canvas-sticky {
+    top:calc(var(--story-top) + 4rem); max-height:calc(100dvh - var(--story-top) - 5rem);
+    overflow:auto; padding-inline:var(--xs); scroll-padding:var(--xs)
+  }
+}
+[data-alternatives] .alt-grid,.guide .columns {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--md)
+}
+[data-alternatives] .alt-grid article:only-child { grid-column:1/-1 }
+.guide .columns>div { min-width:0; overflow-wrap:anywhere }
+@media (max-width:760px) {
+  [data-alternatives] .alt-grid,.guide .columns { grid-template-columns:minmax(0,1fr) }
+}
+@media (max-width:640px) {
+  [data-scrolly] .mini { gap:var(--s); padding-inline:0 }
+  [data-scrolly] .mini nav { gap:0; flex:1 }
+  [data-scrolly] .mini button { flex:1; padding-inline:var(--s); gap:var(--s) }
+  [data-scrolly] .mini select { max-width:7em; padding-inline:var(--s) }
+  [data-scrolly] .story-mark summary { grid-template-columns:minmax(0,1fr) auto }
+  [data-scrolly] .story-sectors summary { grid-template-columns:auto minmax(0,1fr) }
+  [data-scrolly] .mark-link { grid-column:1/-1 }
+  [data-scrolly] .story-sectors .mark-link { grid-area:1/2; justify-self:end }
+  [data-scrolly] .story-sectors summary > span:first-of-type { grid-column:1/-1 }
+  [data-hero] .numbers { gap:var(--s) }
+  [data-hero] .numbers div dd { font-size:6.1cqw }
+}
+@media (max-width:380px) {
+  [data-scrolly] .mini button span { display:none }
+}

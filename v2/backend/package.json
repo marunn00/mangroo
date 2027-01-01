@@ -1,0 +1,10 @@
+{
+  "name": "mangroo-reader",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "@openai/codex-sdk": "0.178.0",
+    "zod": "4.6.7"
+  }
+}

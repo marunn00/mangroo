@@ -10,7 +10,7 @@ python3 scripts/doctor_repo.py
 python3 scripts/serve.py
 ```
 
-브라우저에서 `http://127.0.0.1:8765/` 를 엽니다.
+브라우저에서 `http://127.0.0.1:8765/app.html` (실앱) 또는 `http://127.0.0.1:8765/` (과제 소개, 동결)를 엽니다.
 
 ## GitHub 규칙 3개
 
@@ -18,7 +18,7 @@ python3 scripts/serve.py
 2. 조장은 `lead/*`, maru는 `maru/*`에서만 작업하고 Pull Request로 Squash & Merge 합니다.
 3. PR 전에 `python3 scripts/doctor_repo.py`와 `python3 -m unittest discover -s tests -v`가 통과해야 합니다.
 
-담당 A는 `src/mangroo/storage`, `src/mangroo/engine`, `src/mangroo/collectors`, `scripts/`, `tests/` 입니다. 담당 B는 `index.html`, `assets/`, `lenses/`, `fixtures/`, `docs/` 입니다. `contracts/`와 `api/server.py`는 고치기 전에 한 줄로 합의합니다. `index.html`은 같이 열지 않습니다.
+담당 A는 `src/mangroo/storage`, `src/mangroo/engine`, `src/mangroo/collectors`, `scripts/`, `tests/` 입니다. 담당 B는 `app.html`, `manifest.webmanifest`, `sw.js`, `index.html`(동결), `assets/`(로컬 벤더 `assets/vendor/` 포함), `lenses/`, `fixtures/`, `docs/` 입니다. `contracts/`와 `api/server.py`는 고치기 전에 한 줄로 합의합니다. `app.html`과 `index.html`은 같이 열지 않습니다.
 
 ## IDE에 붙여 넣는 프롬프트
 

@@ -22,7 +22,7 @@
     "event_id": { "type": "string", "minLength": 1 },
     "event_seq": { "type": "string", "minLength": 1 },
     "doc_id": { "type": "string", "minLength": 1 },
-    "source": { "type": "string", "enum": ["dart", "koneps", "rss", "hwpx"] },
+    "source": { "type": "string", "enum": ["dart", "koneps", "rss", "hwpx", "gdelt", "geeknews", "guardian", "wiki", "html_diff", "exa", "rumor_xray"] },
     "title": { "type": "string" },
     "summary": { "type": "string" },
     "body_text": { "type": "string" },

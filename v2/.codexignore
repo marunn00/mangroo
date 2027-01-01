@@ -1,0 +1,8 @@
+node_modules/
+.venv313/
+runtime/*.sqlite3
+assets/vendor/
+traces/
+exports/
+web/dist/
+v2/web/dist/

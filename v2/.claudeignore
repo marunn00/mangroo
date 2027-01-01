@@ -1,0 +1,10 @@
+node_modules/
+.venv313/
+runtime/
+web/public/snapshot_v2.json
+**/*.tsbuildinfo
+assets/vendor/
+traces/
+exports/
+web/dist/
+v2/web/dist/

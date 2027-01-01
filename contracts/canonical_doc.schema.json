@@ -16,7 +16,7 @@
   ],
   "properties": {
     "doc_id": { "type": "string", "minLength": 1 },
-    "source": { "type": "string", "enum": ["dart", "koneps", "rss", "hwpx"] },
+    "source": { "type": "string", "enum": ["dart", "koneps", "rss", "hwpx", "gdelt", "geeknews", "guardian", "wiki", "html_diff", "exa", "rumor_xray"] },
     "external_id": { "type": "string" },
     "rcept_no": { "type": ["string", "null"], "pattern": "^[0-9]{14}$" },
     "event_id": { "type": "string", "minLength": 1 },

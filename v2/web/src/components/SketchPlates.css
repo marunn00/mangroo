@@ -1,0 +1,134 @@
+.sketch-plate {
+  display:block; width:100%; height:auto; margin:0; color:var(--ink);
+  overflow:visible;
+}
+.sketch-guide {
+  fill:none; stroke:var(--rule); stroke-width:.85; opacity:.75;
+}
+.sketch-line {
+  fill:none; stroke:currentColor; stroke-width:1.05;
+  stroke-linecap:round; stroke-linejoin:round;
+  transition:stroke var(--settle) ease, transform var(--dissolve) var(--ease-mist);
+}
+.sketch-hatch {
+  stroke:currentColor; stroke-width:.72; opacity:.62;
+}
+.sketch-ember { fill:var(--signal) }
+.sketch-ember-fill { fill:var(--signal); stroke:none }
+.sketch-ember-stroke { stroke:var(--signal); fill:none; stroke-linecap:round }
+.sketch-ember-ring {
+  fill:none; stroke:var(--signal); stroke-width:.9; opacity:.55;
+  transform-box:fill-box; transform-origin:center;
+  transition:transform var(--dissolve) var(--ease-mist), opacity var(--dissolve) ease;
+}
+
+.mono-kicker {
+  display:inline-block; font-family:var(--mono); font-size:var(--tiny);
+  letter-spacing:.02em; color:var(--sub); margin-bottom:var(--xs);
+}
+
+.sketch-grid-section {
+  margin-top:var(--home-space);
+  padding-top:var(--xl);
+  border-top:1px solid var(--rule);
+}
+.sketch-grid-head {
+  display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);
+  align-items:end; gap:var(--lg); margin-bottom:var(--xl);
+}
+.sketch-grid-head h2 {
+  margin:0; font:600 clamp(1.85rem,3.4vw,2.85rem)/1.12 var(--sans);
+  letter-spacing:-.055em; color:var(--ink);
+}
+.sketch-grid-head h2 em {
+  font-style:italic; font-weight:350; color:var(--ink);
+}
+.sketch-grid-head p {
+  margin:0; font-size:var(--small); color:var(--sub);
+  max-width:34ch; justify-self:end; text-align:right;
+}
+
+.sketch-grid {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  border-top:1px solid var(--rule); border-left:1px solid var(--rule);
+  background:var(--paper);
+}
+.sketch-card {
+  position:relative; display:flex; flex-direction:column; align-items:stretch;
+  justify-content:space-between; gap:var(--md); text-align:left;
+  padding:var(--lg); background:var(--sheet); color:var(--ink);
+  border:0; border-right:1px solid var(--rule); border-bottom:1px solid var(--rule);
+  border-radius:0; min-height:22.5rem;
+  transition:background-color var(--tone) var(--ease-mist), border-color var(--settle) ease;
+}
+.sketch-card::before {
+  content:""; position:absolute; inset:0 0 auto; height:2px; background:var(--signal);
+  transform:scaleX(0); transform-origin:left;
+  transition:transform var(--dissolve) var(--ease-mist);
+}
+.sketch-card:is(:hover,:focus-visible) {
+  background:color-mix(in srgb, var(--signal) 4%, var(--sheet));
+  color:var(--ink);
+}
+.sketch-card:is(:hover,:focus-visible)::before { transform:scaleX(1) }
+.sketch-card:is(:hover,:focus-visible) .sketch-ember-ring {
+  transform:scale(1.38); opacity:.92;
+}
+.sketch-card:is(:hover,:focus-visible) .sketch-card-art .sketch-plate {
+  transform:translateY(-3px);
+}
+.sketch-card:is(:hover,:focus-visible) .sketch-card-copy strong svg {
+  transform:translateX(4px); color:var(--signal);
+}
+
+.sketch-card-meta {
+  display:flex; align-items:center; justify-content:space-between;
+  font-family:var(--mono); font-size:var(--tiny); color:var(--sub);
+}
+.sketch-card-copy { display:flex; flex-direction:column; gap:var(--xs) }
+.sketch-card-copy strong {
+  display:inline-flex; align-items:center; gap:var(--xs);
+  font:650 var(--lead)/1.3 var(--sans); letter-spacing:-.035em; color:var(--ink);
+}
+.sketch-card-copy strong svg { transition:transform var(--settle) var(--ease-out), color var(--ack) }
+.sketch-card-copy p {
+  margin:0; font-size:var(--small); line-height:1.58; color:var(--sub);
+}
+.sketch-card-art {
+  flex:1; display:flex; align-items:center; justify-content:center;
+  padding-block:var(--xs);
+}
+.sketch-card-art .sketch-plate {
+  max-width:240px; max-height:180px;
+  transition:transform var(--dissolve) var(--ease-mist);
+}
+.sketch-card-fig {
+  font-family:var(--mono); font-size:var(--tiny); color:var(--sub);
+  border-top:1px solid color-mix(in srgb, var(--rule) 55%, transparent);
+  padding-top:var(--xs);
+}
+
+/* Compact sketch plate slot for sub-page headers & fallbacks */
+.plate-frame {
+  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:var(--xs); padding:var(--lg); background:var(--sheet);
+  border:1px solid var(--rule);
+}
+.plate-frame .sketch-plate { max-width:260px }
+.plate-frame figcaption {
+  font-family:var(--mono); font-size:var(--tiny); color:var(--sub);
+  align-self:flex-start;
+}
+
+@media (max-width:960px) {
+  .sketch-grid-head { grid-template-columns:1fr; gap:var(--sm) }
+  .sketch-grid-head p { justify-self:start; text-align:left }
+  .sketch-grid { grid-template-columns:1fr }
+  .sketch-card { min-height:auto }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sketch-card::before,
+  .sketch-card-art .sketch-plate,
+  .sketch-ember-ring,
+  .sketch-line { transition:none; transform:none }
+}

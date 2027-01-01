@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mangroo.local/contracts/chunk_provenance.schema.json",
+  "title": "ChunkProvenance",
+  "description": "Fail-closed citation proof. evidence_quote is an unmodified slice of the coordinate text at [char_start, char_end), and quote_sha256 is the SHA-256 hex of that slice. span_verified is true only when that proof holds. A parent chunk's parent_chunk_id is its own id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "doc_id",
+    "source_id",
+    "source_name",
+    "source_url",
+    "authority_tier",
+    "published_at",
+    "ingested_at",
+    "event_id",
+    "parent_chunk_id",
+    "char_start",
+    "char_end",
+    "evidence_quote",
+    "quote_sha256",
+    "span_verified",
+    "facets"
+  ],
+  "properties": {
+    "doc_id": { "type": "string", "minLength": 1 },
+    "source_id": { "type": "string", "minLength": 1 },
+    "source_name": { "type": "string", "minLength": 1 },
+    "source_url": { "type": "string", "minLength": 1, "pattern": "^https?://\\S+$" },
+    "authority_tier": { "type": "string", "enum": ["T1", "T2", "T3", "T4"] },
+    "published_at": { "type": "string", "minLength": 1, "format": "date-time" },
+    "ingested_at": { "type": "string", "minLength": 1, "format": "date-time" },
+    "event_id": { "type": "string", "minLength": 1 },
+    "parent_chunk_id": { "type": "string", "minLength": 1 },
+    "char_start": { "type": "integer", "minimum": 0 },
+    "char_end": { "type": "integer", "minimum": 0 },
+    "evidence_quote": { "type": "string", "minLength": 1 },
+    "quote_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "span_verified": { "const": true },
+    "facets": {
+      "type": "object",
+      "required": ["domain"],
+      "properties": {
+        "domain": {"type":"array","minItems":1,"uniqueItems":true,"items":{"enum":["CORP","POL","AI","ECO","LAW","SOC"]}},
+        "desk": {"type":"array","maxItems":3,"uniqueItems":true,"items":{"type":"string"}},
+        "geo": {"type":"array","uniqueItems":true,"items":{"type":"string"}},
+        "weights": {"type":"object","additionalProperties":{"type":"number","minimum":0}}
+      }
+    },
+    "issue_tracker_id": { "type": "string", "minLength": 1 },
+    "topic_axis": { "type": "string", "minLength": 1 }
+  }
+}

@@ -1,0 +1,61 @@
+.hearing { max-width:1200px; margin:auto; padding-top:var(--lg) }
+.hearing-tools,.hearing-tools h1,.hearing-tools a,.argument>div,.argument a { display:flex; align-items:center; gap:var(--xs) }
+.hearing-tools { flex-wrap:wrap; font-size:var(--small); gap:var(--md); padding-bottom:var(--md); border-bottom:2px solid }
+.hearing-tools h1 { margin-right:auto; font:750 1.15rem var(--sans); letter-spacing:-.045em }
+.hearing-tools h1 svg { color:var(--rust); font-size:1.3rem }
+.hearing-tools a { color:var(--blue); font-weight:650 }
+.debate-open { background:var(--action); color:var(--action-text); padding:var(--xs) var(--md); border-radius:var(--button-edge); font-weight:650 }
+.debate-open:hover { color:var(--sheet); background:var(--rust) }
+.revision,.balance { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:var(--space) }
+.revision section:only-child,.balance section:only-child { grid-column:1/-1 }
+.revision { padding-block:var(--xl) }
+.revision section+section { animation:appear var(--unfold) var(--ease-out) }
+.revision h2,.premises h2 { font:700 var(--small)/1.5 var(--sans); letter-spacing:-.02em }
+.revision h2 { color:var(--sub); margin-bottom:var(--xs) }
+.revision p { font:700 clamp(1.45rem,2.35vw,2.2rem)/1.42 var(--serif); letter-spacing:-.055em; text-wrap:pretty }
+.revision section+section h2 { color:var(--blue) }
+.revision section+section p { font-size:clamp(1.25rem,1.82vw,1.8rem) }
+.hearing-banner { margin-bottom:var(--lg) }
+.hearing-plate { flex-direction:row; justify-content:space-between; align-items:center; padding:var(--xs) var(--lg); gap:var(--lg) }
+.hearing-plate .sketch-plate { max-width:118px; flex:none }
+.hearing-plate-meta { display:flex; flex-direction:column; gap:2px; margin-right:auto }
+.hearing-plate-meta strong { font-size:var(--small); font-weight:650; color:var(--ink) }
+.hearing-plate-meta span { font-family:var(--mono); font-size:var(--tiny); color:var(--sub) }
+.hearing-plate figcaption { align-self:center; flex:none }
+.premises { display:flex; background:var(--sheet); border-block:1px solid var(--rule); padding:var(--lg); gap:var(--lg); font-size:var(--small) }
+.premises h2 { flex:none }
+.premises h2 span { display:block; font-size:var(--tiny); color:var(--rust); letter-spacing:.04em }
+.premises div { flex:1; padding-left:var(--lg); border-left:1px solid var(--rule) }
+.premises p { color:var(--sub); margin-top:var(--s) }
+.balance { margin-block:var(--xl); align-items:start }
+.balance>section { --side:var(--blue); border-top:3px solid var(--side) }
+.balance>section:has([data-attack]) { --side:var(--rust) }
+.balance>section>h2 { padding-block:var(--sm); color:var(--side) }
+.argument { border-top:1px solid var(--rule); padding:var(--sm) 0 var(--md) }
+.argument>div { font-size:var(--tiny); flex-wrap:wrap }
+.argument b { letter-spacing:.04em; color:var(--rust) }
+.argument b span { margin-left:var(--xs); letter-spacing:-.02em; color:var(--sub) }
+.argument a { color:var(--sub); font-weight:600; gap:6px }
+.argument a:hover { color:var(--blue); text-decoration:underline }
+.argument b+a { margin-left:auto }
+.argument strong { border:1px solid var(--rule); background:var(--sheet); padding:0 5px; color:var(--ink) }
+.argument p { font-size:1.06rem; font-weight:650; letter-spacing:-.025em; margin-block:6px }
+.argument blockquote { border-left:2px solid var(--rule); padding-left:var(--sm); color:var(--sub); font-size:var(--small) }
+#filings { border-top:1px solid var(--rule); padding-top:var(--sm) }
+#filings h2 { font-size:var(--lead) }
+#filings .annual-results>p { font-size:var(--tiny) }
+#filings .annual-results>section { padding:var(--sm); border-radius:var(--s) }
+#filings .annual-metrics { gap:var(--xs) }
+#filings .annual-metrics li { padding-block:1px }
+#filings .annual-filings { gap:var(--xs); font-size:var(--tiny) }
+@media(max-width:960px) {
+  .revision,.balance { gap:var(--lg) }
+  .premises { gap:var(--sm); padding:var(--md) }
+  .premises div { padding-left:var(--sm) }
+}
+@media(max-width:720px) {
+  .hearing-tools { gap:var(--sm) }
+  .hearing-tools h1 { width:100% }
+  .revision,.balance { grid-template-columns:minmax(0,1fr) }
+  .premises { flex-direction:column }
+}

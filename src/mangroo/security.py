@@ -49,7 +49,7 @@ def _assert_global_ip(raw_ip: str, url: str) -> None:
         raise SSRFBlockedError(f"Blocked non-global IP {ip} for URL: {url}")
 
 
-def validate_url(url: str, *, resolve_dns: bool = True) -> str:
+def validate_url(url: str, *, resolve_dns: bool = True, _reader_target: bool = False) -> str:
     """Validate URL scheme, host policy, and non-private IP targets."""
     if not isinstance(url, str) or not url.strip():
         raise SSRFBlockedError("Empty URL is not allowed")
@@ -59,16 +59,32 @@ def validate_url(url: str, *, resolve_dns: bool = True) -> str:
     if scheme not in _ALLOWED_SCHEMES:
         raise SSRFBlockedError(f"Disallowed URL scheme '{scheme}': only http/https allowed")
 
-    host = (parsed.hostname or "").strip().lower()
-    if not host:
-        raise SSRFBlockedError(f"Missing hostname in URL: {url}")
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not host or parsed.username is not None or "\\" in url or "%" in host or any(c.isspace() for c in parsed.netloc):
+        raise SSRFBlockedError("Invalid URL authority")
+    try:
+        host = host.encode("idna").decode("ascii").rstrip(".")
+        parsed.port
+    except (UnicodeError, ValueError) as exc:
+        raise SSRFBlockedError("Invalid URL authority") from exc
+    if ":" not in host:
+        try:
+            host = socket.inet_ntoa(socket.inet_aton(host))
+        except OSError:
+            pass
 
     for forbidden in FORBIDDEN_PROVIDERS:
-        if forbidden in host:
+        rule = forbidden.strip().lower().rstrip(".")
+        if host == rule or host.endswith("." + rule) or ("." not in rule and rule in host):
             raise PolicyViolationError(f"Forbidden provider blocked by policy: {host}")
 
     if host in _BLOCKED_HOSTNAMES or host.endswith(_BLOCKED_SUFFIXES):
         raise SSRFBlockedError(f"Blocked internal hostname '{host}'")
+
+    if host == "r.jina.ai":
+        if _reader_target:
+            raise SSRFBlockedError("Nested reader URL")
+        validate_url(urllib.parse.unquote(parsed.path[1:]), resolve_dns=resolve_dns, _reader_target=True)
 
     # Check literal IP first (supports IPv4 and IPv6).
     literal_ip = None
@@ -139,16 +155,18 @@ def safe_fetch_bytes(
     opener: urllib.request.OpenerDirector | None = None,
 ) -> bytes:
     """Fetch HTTP(S) content with SSRF checks, redirect validation, timeout, and byte cap."""
-    safe_url = validate_url(url, resolve_dns=resolve_dns)
+    safe_url = validate_url(url, resolve_dns=resolve_dns and opener is not None)
     req_headers = {"User-Agent": "MANGROO-Tier1/0.1 (stdlib; primary-source-only)"}
     if headers:
         req_headers.update(dict(headers))
     req = urllib.request.Request(safe_url, data=data, method=method, headers=req_headers)
-    active_opener = opener or urllib.request.build_opener(_SafeRedirectHandler(resolve_dns=resolve_dns))
+    if opener is None:
+        from mangroo.collectors.http_gate import _PinnedHTTPS, _build_direct_opener
+        opener = _build_direct_opener(_SafeRedirectHandler(resolve_dns=False), _PinnedHTTPS())
 
     chunks: list[bytes] = []
     total = 0
-    with active_opener.open(req, timeout=timeout) as resp:
+    with opener.open(req, timeout=timeout) as resp:
         while True:
             chunk = resp.read(16384)
             if not chunk:

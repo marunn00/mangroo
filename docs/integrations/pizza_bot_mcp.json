@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "mangroo": {
+      "command": "python3",
+      "args": ["scripts/run_mcp.py"],
+      "cwd": ".",
+      "tools": ["briefing", "analyze_article", "storm_list", "storm_get", "storm_generate", "wiki_term"]
+    }
+  }
+}

@@ -1,0 +1,69 @@
+.fe {
+  --accent:color-mix(in srgb,var(--rust) 70%,var(--ink));
+  --gap:var(--xxl);
+  color:var(--ink);
+}
+.fe :is(h2,.fe-statement,blockquote) { font-family:var(--serif) }
+.fe button { min-height:44px; padding:0 var(--sm); font-weight:600 }
+.fe :is(button,a):hover,.fe button[aria-pressed=true] { color:var(--accent); text-decoration:underline; text-underline-offset:6px }
+.fe-line,.fe-tools,.fe-actions { display:flex; align-items:center; flex-wrap:wrap; gap:var(--xs); font-size:var(--small) }
+.fe-line { justify-content:space-between }
+.fe-tools { border-bottom:1px solid var(--rule); min-height:var(--wide); padding-block:var(--xs); white-space:nowrap }
+.fe-tools button { min-height:var(--xxl) }
+.fe-lenses { display:flex; gap:var(--s); max-width:100%; overflow:auto }
+.fe-lenses button { border-radius:var(--button-edge); border:1px solid var(--rule) }
+.fe-lenses button[aria-pressed=true] { color:var(--paper); background:var(--ink); border-color:var(--ink); text-decoration:none }
+.fe-lenses button:focus-visible { outline-offset:-4px; outline:2px solid currentColor }
+.fe-insight { margin-top:var(--md); border-left:3px solid var(--accent); padding:var(--sm) var(--md); background:var(--sheet) }
+.fe-insight strong { color:var(--accent); margin-right:var(--md) }
+.fe-more { margin-block:var(--lg); border-top:1px solid var(--rule) }
+.fe-more summary { font-weight:650; padding-block:var(--md) }
+.fe-tools .fe-show { background:var(--action); color:var(--action-text); margin-left:auto; padding-inline:var(--md); border-radius:var(--button-edge) }
+.fe-tools .fe-show:hover { color:var(--paper); background:var(--accent) }
+.fe-map {
+  background:var(--ink); color:var(--paper);
+  padding:var(--gap) clamp(1rem,3vw,3rem);
+  --highlight:var(--sheet);
+}
+.fe-map h2 { font-size:clamp(1.25rem,2.2vw,2rem) }
+.fe-map>.fe-line span,.fe-map strong,.fe-map a,.fe-map :is(button,a):hover { color:var(--highlight) }
+.fe-map>p { font-size:var(--small); opacity:.85; margin-top:var(--s) }
+.fe-scroll { overflow-x:auto; padding:var(--xs); margin-block:var(--gap) }
+.fe-nodes { display:flex; justify-content:space-around; font-variant-numeric:tabular-nums }
+.fe-nodes button { width:44px; padding:0; border:1px solid currentColor; border-radius:50% }
+.fe-nodes:last-child:not(:first-child) button { border-radius:0 }
+.fe-map .fe-nodes button[aria-pressed=true] { background:var(--highlight); color:var(--ink); border-color:var(--highlight); text-decoration:none }
+.fe-map .fe-lines { display:block; width:100%; height:clamp(7rem,15vw,14rem); fill:none; stroke:currentColor }
+.fe-lines path { stroke-width:2; opacity:.35; transition:stroke-width var(--tone),opacity var(--settle) }
+.fe-lines .linked,.fe-lines .chosen { stroke:var(--highlight); opacity:1; stroke-width:3 }
+.fe-lines .chosen { stroke-width:6 }
+.fe-pair { display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); border-top:1px solid currentColor; padding-top:var(--gap); font-size:var(--small) }
+.fe-statement { font-size:clamp(1.25rem,2vw,1.85rem); line-height:1.5; margin-block:var(--xs); font-weight:700 }
+.fe-quote { margin-bottom:var(--md) }
+.fe-quote blockquote { font-size:var(--lead); margin-bottom:var(--sm) }
+.fe-actions { margin-top:var(--md); gap:var(--lg) }
+.fe-actions button { padding:0; text-decoration:underline; text-underline-offset:5px }
+.fe-slides {
+  position:fixed; inset:0; margin:0; padding:clamp(1rem,4vw,4rem);
+  background:var(--paper); color:var(--ink); width:100%; height:100dvh;
+  max-width:none; max-height:none; border:none; overscroll-behavior:contain;
+}
+.fe-slides[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; gap:var(--sm); animation:open-print var(--unfold) var(--ease-out) }
+body:has(.fe-slides[open]) { overflow:hidden }
+.fe-slides strong,.fe-stage a { color:var(--accent) }
+.fe-slides strong { font-size:var(--lead) }
+.fe-stage { overflow:auto; padding:var(--lg) 0; display:flex; flex-direction:column; gap:var(--xl); font-size:clamp(1rem,2vw,1.75rem); border-block:1px solid var(--ink) }
+.fe-stage>* { animation:appear var(--page-enter) }
+.fe-stage h2 { margin-top:auto; font-size:clamp(1.75rem,5vw,5rem); line-height:1.25; letter-spacing:-.065em }
+.fe-slides .fe-line span { font:600 var(--small) var(--mono) }
+.fe-stage>:last-child { margin-bottom:auto }
+.fe-stage blockquote { font-size:inherit }
+.fe-stage figcaption { font-size:var(--unit) }
+.fe-slides progress { width:100%; height:var(--s); accent-color:var(--accent) }
+.fe-slides button:disabled { color:var(--sub) }
+@media (max-width:700px) {
+  .fe-pair { grid-template-columns:1fr }
+  .fe-tools button { padding-inline:var(--xs); font-size:var(--tiny) }
+  .fe-tools .fe-show { padding-inline:var(--xs) }
+  .fe-actions { gap:var(--sm) }
+}

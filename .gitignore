@@ -10,7 +10,14 @@ RETURN_RECEIPT.md
 __pycache__/
 *.py[cod]
 runtime/
+memory/*.md
+memory/analyses/
+memory/analyzed_articles.sqlite*
+memory/storm_cache.sqlite*
+memory/dossiers/
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm
 .pytest_cache/
+.DS_Store
+.venv313/
