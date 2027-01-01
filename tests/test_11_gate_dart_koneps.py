@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import gzip
 import io
 import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 from pathlib import Path
 
@@ -23,8 +25,9 @@ from mangroo.collectors.http_gate import (  # noqa: E402
     ZipBombError,
     decode_bytes,
     fetch_url,
+    post_json,
 )
-from mangroo.security import PolicyViolationError  # noqa: E402
+from mangroo.security import PolicyViolationError, ResponseTooLargeError  # noqa: E402
 
 
 def _zip_bytes(name: str, payload: bytes) -> bytes:
@@ -35,6 +38,29 @@ def _zip_bytes(name: str, payload: bytes) -> bytes:
 
 
 class TestGateDartKoneps(unittest.TestCase):
+    def test_gzip_feed_is_capped_after_decompression(self):
+        url = "https://deepmind.google/blog/rss.xml"
+        body = b"<rss>" + b" " * 100 + b"</rss>"
+        def feed(url, **kwargs):
+            return 200, gzip.compress(body), {}
+        self.assertEqual(fetch_url(url, fetcher=feed).body, body)
+        with patch("mangroo.collectors.http_gate.MAX_RESPONSE_BYTES", 80):
+            with self.assertRaises(ResponseTooLargeError):
+                fetch_url(url, fetcher=feed)
+
+    def test_search_post_never_forwards_headers_on_redirect(self) -> None:
+        gate = "mangroo.collectors.http_gate"
+        with patch(gate + ".pinned_ip", return_value="1.1.1.1"), patch(
+            gate + "._open_request", return_value=(307, b"", {"Location": "https://example.org"})
+        ) as send:
+            response = post_json("https://api.exa.ai/search", {"numResults": 3}, headers={}, timeout=10)
+            self.assertEqual(response.error, "HTTP 307")
+            with self.assertRaises(PolicyViolationError):
+                post_json("https://example.org", {}, headers={})
+            send.assert_called_once()
+            req, timeout = send.call_args.args
+            self.assertEqual((req.get_method(), timeout), ("POST", 5))
+
     def test_cp949_meta_charset_decodes_hangul(self) -> None:
         raw = '<html><head><meta charset="cp949"></head><body>한글공시</body></html>'.encode("cp949")
         text, encoding = decode_bytes(raw)
@@ -110,11 +136,12 @@ class TestGateDartKoneps(unittest.TestCase):
             self.assertNotIn("secret-key", resp.error or "")
             with sqlite3.connect(cache) as conn:
                 row = conn.execute(
-                    "SELECT source_id, error, attempts FROM failed_fetches"
+                    "SELECT source_id, error, attempts, url FROM failed_fetches"
                 ).fetchone()
             self.assertIsNotNone(row)
             self.assertEqual(row[0], "dart")
             self.assertNotIn("secret-key", row[1])
+            self.assertNotIn("secret-key", row[3])
 
             banned_calls: list[str] = []
 

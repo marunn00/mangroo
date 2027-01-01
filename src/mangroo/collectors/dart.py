@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any, Callable
 
 from mangroo.collectors.base import SourceReceipt, official_today, run_with_receipt
+from mangroo.collectors.normalizer import finish_doc, http_cache_path
+from mangroo.collectors.registry import attach_source_meta
 from mangroo.collectors.http_gate import fetch_url, reject_zip_bomb
 from mangroo.config import DEFAULT_FIXTURES_DIR, FETCH_TIMEOUT_SEC
 from mangroo.security import sanitize_untrusted_text
@@ -96,7 +98,7 @@ def _normalize_dart_item(raw: dict[str, Any]) -> dict[str, Any]:
     summary = body_text[:280]
     url = DART_VIEWER_URL.format(rcept_no=rcept_no)
 
-    return {
+    doc = {
         "doc_id": f"dart:{rcept_no}",
         "source": "dart",
         "external_id": rcept_no,
@@ -117,14 +119,51 @@ def _normalize_dart_item(raw: dict[str, Any]) -> dict[str, Any]:
             "last_reprt_at": "N",
         },
     }
+    return finish_doc(attach_source_meta(doc, "dart_filings"))
+
+
+_DART_MESSAGES = {
+    "000": "정상입니다.",
+    "010": "등록되지 않은 키입니다.",
+    "011": "사용할 수 없는 키입니다.",
+    "013": "조회된 데이터가 없습니다.",
+    "020": "요청 제한을 초과하였습니다.",
+    "100": "필드의 부적절한 값입니다.",
+}
+
+
+def _dart_diagnostic(status: Any, message: Any) -> tuple[str | None, str | None]:
+    if not isinstance(status, str) or not re.fullmatch(r"[0-9]{3}", status):
+        return None, None
+    # Never forward a reflected credential, signed URL or arbitrary provider text.
+    if isinstance(message, str) and re.fullmatch(r"[가-힣][가-힣 .,()]*", message.strip()):
+        return status, message.strip()
+    return status, _DART_MESSAGES.get(status, "공시 조회 오류입니다.")
+
+
+def dart_health(conn: sqlite3.Connection) -> dict[str, str | None]:
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(source_health)")}
+    status = message = None
+    if {"dart_status", "dart_message"} <= columns:
+        row = conn.execute(
+            "SELECT dart_status, dart_message FROM source_health WHERE source_id = 'dart'"
+        ).fetchone()
+        if row is not None:
+            status, message = _dart_diagnostic(row[0], row[1])
+    return {"dart_status": status, "dart_message": message}
 
 
 def parse_dart_payload(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    status = str(payload.get("status") or "000")
-    if status not in ("000", "013"):
-        raise RuntimeError(f"OpenDART API error status={status}: {payload.get('message')}")
-    items = payload.get("list") or []
-    return [_normalize_dart_item(item) for item in items]
+    status, message = _dart_diagnostic(payload.get("status"), payload.get("message"))
+    if status is None:
+        raise ValueError("Invalid OpenDART list response")
+    if status == "013":
+        return []
+    if status != "000":
+        raise RuntimeError(f"OpenDART API error status={status}: {message}")
+    if not isinstance(payload.get("list"), list):
+        raise ValueError("Invalid OpenDART list response")
+    return [_normalize_dart_item(item) for item in payload["list"]]
 
 
 def _local(tag: str) -> str:
@@ -414,9 +453,15 @@ def _attach_live_details(
 ) -> None:
     from mangroo.collectors.dossier import map_company_json, map_fnltt_singl_acnt
 
+    deadline = _time_now() + max(0.8, min(timeout * 0.55, 2.8)) if fetcher is None else None
     for item in items:
         if not _is_new_or_correction(item, cache_path):
+            finish_doc(item)
             continue
+        if deadline is not None and (deadline - _time_now()) < 0.35:
+            finish_doc(item)
+            continue
+        req_timeout = min(timeout, max(0.5, deadline - _time_now())) if deadline is not None else timeout
         rcept_no = str(item["rcept_no"])
         corp_code = str(item.get("meta", {}).get("corp_code") or "")
         year = str(item.get("published_at") or rcept_no)[:4]
@@ -425,11 +470,11 @@ def _attach_live_details(
         try:
             doc = fetch_url(
                 doc_url,
-                timeout=timeout,
+                timeout=req_timeout,
                 fetcher=fetcher,
-                cache_path=cache_path,
+                cache_path=http_cache_path(doc_url, cache_path),
                 source_id="dart",
-                attempts=3,
+                attempts=1 if fetcher is None else 3,
             )
             if doc.error or doc.not_modified or not doc.body:
                 raise RuntimeError(doc.error or "empty document")
@@ -437,19 +482,20 @@ def _attach_live_details(
             if text:
                 item["raw_text"] = text
                 item["summary"] = text[:280]
+                finish_doc(item)
             enriched = True
         except Exception:
             item["meta"]["document_status"] = "degraded"
-        if _CORP_RE.fullmatch(corp_code):
+        if _CORP_RE.fullmatch(corp_code) and (deadline is None or (deadline - _time_now()) >= 0.35):
             company_url = _query_url(OPENDART_COMPANY_URL, {"crtfc_key": api_key, "corp_code": corp_code})
             try:
                 company = fetch_url(
                     company_url,
-                    timeout=timeout,
+                    timeout=min(timeout, max(0.5, deadline - _time_now())) if deadline is not None else timeout,
                     fetcher=fetcher,
-                    cache_path=cache_path,
+                    cache_path=http_cache_path(company_url, cache_path),
                     source_id="dart",
-                    attempts=3,
+                    attempts=1 if fetcher is None else 3,
                 )
                 if company.error or company.not_modified:
                     raise RuntimeError(company.error or "empty company")
@@ -457,31 +503,32 @@ def _attach_live_details(
                 enriched = True
             except Exception:
                 item["meta"]["company_status"] = "degraded"
-            fnltt_url = _query_url(
-                OPENDART_FNLTT_URL,
-                {
-                    "crtfc_key": api_key,
-                    "corp_code": corp_code,
-                    "bsns_year": year,
-                    "reprt_code": "11011",
-                    "fs_div": "CFS",
-                },
-            )
-            try:
-                fnltt = fetch_url(
-                    fnltt_url,
-                    timeout=timeout,
-                    fetcher=fetcher,
-                    cache_path=cache_path,
-                    source_id="dart",
-                    attempts=3,
+            if deadline is None or (deadline - _time_now()) >= 0.35:
+                fnltt_url = _query_url(
+                    OPENDART_FNLTT_URL,
+                    {
+                        "crtfc_key": api_key,
+                        "corp_code": corp_code,
+                        "bsns_year": year,
+                        "reprt_code": "11011",
+                        "fs_div": "CFS",
+                    },
                 )
-                if fnltt.error or fnltt.not_modified:
-                    raise RuntimeError(fnltt.error or "empty fnltt")
-                item["meta"]["financials"] = map_fnltt_singl_acnt(json.loads(fnltt.text))
-                enriched = True
-            except Exception:
-                item["meta"]["financials_status"] = "degraded"
+                try:
+                    fnltt = fetch_url(
+                        fnltt_url,
+                        timeout=min(timeout, max(0.5, deadline - _time_now())) if deadline is not None else timeout,
+                        fetcher=fetcher,
+                        cache_path=http_cache_path(fnltt_url, cache_path),
+                        source_id="dart",
+                        attempts=1 if fetcher is None else 3,
+                    )
+                    if fnltt.error or fnltt.not_modified:
+                        raise RuntimeError(fnltt.error or "empty fnltt")
+                    item["meta"]["financials"] = map_fnltt_singl_acnt(json.loads(fnltt.text))
+                    enriched = True
+                except Exception:
+                    item["meta"]["financials_status"] = "degraded"
         if enriched:
             _mark_seen(cache_path, rcept_no)
 
@@ -496,8 +543,11 @@ def collect_dart(
     cache_path: Path | None = None,
 ) -> SourceReceipt:
     """Collect OpenDART disclosures. The live list is one gate call (attempts=3), not a second retry loop."""
+    status = message = None
+    failure = "OpenDART request failed"
 
     def _run() -> list[dict[str, Any]] | None:
+        nonlocal status, message, failure
         if offline:
             path = fixture_path or (DEFAULT_FIXTURES_DIR / "dart_out_of_order.json")
             payload = json.loads(path.read_text(encoding="utf-8"))
@@ -505,29 +555,44 @@ def collect_dart(
 
         key = api_key if api_key is not None else os.environ.get("OPENDART_API_KEY", "").strip()
         if not key:
-            raise RuntimeError("OPENDART_API_KEY is not configured")
+            failure = "OPENDART_API_KEY is not configured"
+            raise RuntimeError(failure)
 
         today = official_today()
         yesterday = today - dt.timedelta(days=1)
+        list_url = build_dart_query_url(api_key=key, bgn_de=yesterday.strftime("%Y%m%d"), end_de=today.strftime("%Y%m%d"))
         resp = fetch_url(
-            build_dart_query_url(api_key=key, bgn_de=yesterday.strftime("%Y%m%d"), end_de=today.strftime("%Y%m%d")),
+            list_url,
             timeout=timeout,
             fetcher=fetcher,
-            cache_path=cache_path,
+            cache_path=http_cache_path(list_url, cache_path),
             source_id="dart",
             attempts=3,
         )
         if resp.not_modified:
             return None
-        if resp.error or resp.status != 200:
-            raise RuntimeError(resp.error or f"OpenDART HTTP {resp.status}")
+        blocked = resp.error or resp.status != 200
+        failure = f"OpenDART HTTP {resp.status}" if blocked else "Invalid OpenDART list response"
         payload = json.loads(resp.text)
-        if not isinstance(payload, dict) or "status" not in payload:
-            raise ValueError("Invalid OpenDART list response")
-        if str(payload["status"]) == "000" and not isinstance(payload.get("list"), list):
-            raise ValueError("Invalid OpenDART list response")
+        if not isinstance(payload, dict):
+            raise ValueError(failure)
+        # The HTTP gate also marks a JSON 020 response as blocked, even on HTTP 200.
+        status, message = _dart_diagnostic(payload.get("status"), payload.get("message"))
+        if status not in (None, "000", "013"):
+            failure = f"OpenDART API error status={status}: {message}"
+        elif blocked:
+            status = message = None
+            raise RuntimeError(failure)
         items = parse_dart_payload(payload)
         _attach_live_details(items, api_key=key, fetcher=fetcher, timeout=timeout, cache_path=cache_path)
         return items
 
-    return run_with_receipt("dart", _run)
+    receipt = run_with_receipt("dart", _run)
+    if not offline:
+        if receipt.error:
+            receipt.error = f"{receipt.error.partition(':')[0]}: {failure}"
+            if status == "000":
+                status = message = None
+        receipt.dart_status, receipt.dart_message = status, message
+        receipt.metrics.update(dart_status=status, dart_message=message)
+    return receipt

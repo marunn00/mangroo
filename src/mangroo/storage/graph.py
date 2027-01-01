@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import math
 import sqlite3
+from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any
 
@@ -76,7 +77,12 @@ def calibrate_match(axes: dict[str, float], weights: dict[str, float] | None = N
 class ClaimGraph:
     """SQLite claim graph on a file path. A private :memory: DB is invisible to a second connection."""
 
-    def __init__(self, db_path: str | Path) -> None:
+    def __init__(self, db_path: str | Path | sqlite3.Connection) -> None:
+        self._shared = isinstance(db_path, sqlite3.Connection)
+        if self._shared:
+            self._conn = db_path
+            self._init_schema()
+            return
         if str(db_path) == ":memory:":
             raise ValueError("ClaimGraph requires a file path so a second connection can see the same edges")
         self.db_path = Path(db_path)
@@ -91,7 +97,8 @@ class ClaimGraph:
         return self._conn
 
     def close(self) -> None:
-        self._conn.close()
+        if not self._shared:
+            self._conn.close()
 
     def _init_schema(self) -> None:
         self._conn.executescript(
@@ -111,6 +118,8 @@ class ClaimGraph:
                 valid_at TEXT,
                 ingested_at TEXT
             );
+            CREATE TABLE IF NOT EXISTS concept_hops(
+                origin TEXT, destination TEXT, hop INTEGER, PRIMARY KEY(origin,destination));
             CREATE TABLE IF NOT EXISTS user_read_log (
                 read_id INTEGER PRIMARY KEY,
                 user_id TEXT NOT NULL,
@@ -161,6 +170,7 @@ class ClaimGraph:
             """,
             (stored_id, src_id, dst_id, rel, float(weight), valid_at, _utc_now()),
         )
+        self._conn.execute("DELETE FROM concept_hops")
         self._conn.commit()
         return stored_id
 
@@ -210,6 +220,71 @@ class ClaimGraph:
                 nxt[node] += alpha * dangling * portion
             rank = nxt
         return rank
+
+    def find_concept_bridge(self, entity_a: str, entity_b: str, max_hops: int = 3,
+                            *, allowed: set[str] | None = None) -> list[str]:
+        edges = defaultdict(set)
+        for a, b, rel in self.conn.execute("SELECT src_id,dst_id,rel FROM claim_edges"):
+            if rel == "SUPERSEDED_BY":
+                continue
+            if allowed is not None and (a not in allowed or (b not in allowed and rel != "MENTIONS")):
+                continue
+            edges[a].add(b)
+            edges[b].add(a)
+        if entity_a not in edges or entity_b not in edges:
+            return []
+        queue = deque([[entity_a]])
+        seen = {entity_a}
+        while queue:
+            path = queue.popleft()
+            if path[-1] == entity_b:
+                return path
+            if len(path) > max_hops:
+                continue
+            for node in sorted(edges[path[-1]] - seen):
+                seen.add(node)
+                queue.append(path + [node])
+        return []
+
+    def rank_by_unfamiliarity(self, lens_clusters: list[list[str]], hop_level: int,
+                              *, seeds: set[str] | None = None) -> list[dict]:
+        if hop_level not in (0, 1, 2):
+            raise ValueError("Invalid hop level")
+        tokens = defaultdict(set)
+        neighbors = defaultdict(set)
+        members = defaultdict(set)
+        for a, b, rel in self.conn.execute("SELECT src_id,dst_id,rel FROM claim_edges"):
+            if rel == "MENTIONS":
+                tokens[a].add(b.removeprefix("concept:"))
+                members[b].add(a)
+            elif rel != "SUPERSEDED_BY":
+                neighbors[a].add(b)
+                neighbors[b].add(a)
+        if seeds is None:
+            seeds = {event for cluster in lens_clusters for term in cluster
+                     for event in members["concept:" + term.removeprefix("concept:")]}
+        distance = dict.fromkeys(seeds, 0)
+        layer = set(seeds)
+        if self._shared and self.conn.execute("SELECT 1 FROM concept_hops LIMIT 1").fetchone():
+            for node, hop in self.conn.execute("""
+                SELECT destination,min(hop) FROM concept_hops
+                WHERE origin IN (SELECT value FROM json_each(?)) AND hop<=? GROUP BY destination
+            """, (json.dumps(sorted(seeds)), hop_level)):
+                distance.setdefault(node, hop)
+            layer.clear()
+        for hop in range(1, hop_level + 1):
+            if not layer:
+                break
+            following = set()
+            for node in layer:
+                following.update(neighbors[node])
+                for token in tokens[node]:
+                    following.update(members["concept:" + token])
+            layer = following - distance.keys()
+            distance.update(dict.fromkeys(layer, hop))
+        ranks = [{"event_id": node, "hop": hop, "maxsim": maxsim(list(tokens[node]), lens_clusters)}
+                 for node, hop in distance.items()]
+        return sorted(ranks, key=lambda r: (-r["hop"], r["maxsim"], r["event_id"]))
 
     def blindspots(self, seed_ids: list[str], read_event_ids: set[str]) -> list[str]:
         """Node ids at directed distance exactly 2 that the reader has not opened."""

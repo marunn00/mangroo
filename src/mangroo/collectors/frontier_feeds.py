@@ -8,14 +8,20 @@ from typing import Any, Callable
 
 from mangroo.collectors.base import SourceReceipt, run_with_receipt
 from mangroo.collectors.http_gate import fetch_url
+from mangroo.collectors.normalizer import finish_doc
+from mangroo.collectors.registry import attach_fixture_meta, attach_source_meta
 from mangroo.collectors.rss import canonical_index_doc, gate_not_modified, gate_text, parse_rss_xml
 from mangroo.config import FETCH_TIMEOUT_SEC
 
 GEEKNEWS_RSS = "https://news.hada.io/rss"
 # The Guardian world RSS is public. A developer key is optional and not used here.
 GUARDIAN_RSS = "https://www.theguardian.com/world/rss"
-OPENALEX_WORKS = "https://api.openalex.org/works"
 HN_ALGOLIA_SEARCH = "https://hn.algolia.com/api/v1/search"
+_REGISTRY_ID = {
+    "geeknews": "geeknews",
+    "guardian": "guardian_world",
+    "hn_algolia": "hn_algolia",
+}
 # Public Small Web aggregate RSS (no key). Documented by kagisearch/smallweb.
 KAGI_SMALL_WEB_RSS = "https://kagi.com/api/v1/smallweb/feed/"
 
@@ -52,16 +58,6 @@ _KAGI_FIXTURE = """<?xml version="1.0" encoding="UTF-8"?>
 </channel></rss>
 """
 
-_OPENALEX_FIXTURE: dict[str, Any] = {
-    "results": [
-        {
-            "id": "https://openalex.org/W0000000001",
-            "display_name": "Mangrove sediment carbon offline note",
-            "publication_date": "2026-12-20",
-        }
-    ]
-}
-
 _HN_FIXTURE: dict[str, Any] = {
     "hits": [
         {
@@ -72,6 +68,13 @@ _HN_FIXTURE: dict[str, Any] = {
         }
     ]
 }
+
+
+def _stamp(source: str, docs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    source_id = _REGISTRY_ID.get(source)
+    if not source_id:
+        return docs
+    return [finish_doc(attach_source_meta(doc, source_id)) for doc in docs]
 
 
 def _live_text(url: str, *, fetcher: Callable[..., Any] | None, timeout: float, source_id: str) -> str:
@@ -98,13 +101,17 @@ def _rss_receipt(
     def _run() -> list[dict[str, Any]]:
         if offline:
             payload: bytes | str = fixture_bytes if fixture_bytes is not None else fixture_xml
-            return parse_rss_xml(payload, feed_label=url, source=source)
-        if fixture_bytes is not None:
-            return parse_rss_xml(fixture_bytes, feed_label=url, source=source)
-        text = _live_text(url, fetcher=fetcher, timeout=timeout, source_id=source)
-        if not text:
-            return []
-        return parse_rss_xml(text, feed_label=url, source=source)
+            docs = parse_rss_xml(payload, feed_label=url, source=source)
+        elif fixture_bytes is not None:
+            docs = parse_rss_xml(fixture_bytes, feed_label=url, source=source)
+        else:
+            text = _live_text(url, fetcher=fetcher, timeout=timeout, source_id=source)
+            docs = parse_rss_xml(text, feed_label=url, source=source) if text else []
+        if source in _REGISTRY_ID:
+            return _stamp(source, docs)
+        if offline:
+            return [attach_fixture_meta(doc, "reference") for doc in docs]
+        return docs
 
     return run_with_receipt(source, _run)
 
@@ -163,82 +170,6 @@ def collect_kagi_small_web(
     )
 
 
-def _openalex_abstract(work: dict[str, Any]) -> str:
-    inverted = work.get("abstract_inverted_index")
-    if not isinstance(inverted, dict) or not inverted:
-        return str(work.get("display_name") or "")
-    positions: list[tuple[int, str]] = []
-    for word, locs in inverted.items():
-        if not isinstance(locs, list):
-            continue
-        for loc in locs:
-            try:
-                positions.append((int(loc), str(word)))
-            except (TypeError, ValueError):
-                continue
-    positions.sort()
-    return " ".join(word for _, word in positions)
-
-
-def _openalex_docs(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    results = payload.get("results") if isinstance(payload, dict) else None
-    if not isinstance(results, list):
-        return []
-    items: list[dict[str, Any]] = []
-    for idx, work in enumerate(results, start=1):
-        if not isinstance(work, dict):
-            continue
-        link = str(work.get("id") or "").strip()
-        title = str(work.get("display_name") or "").strip()
-        if not link or not title:
-            continue
-        if not link.startswith("http"):
-            link = f"https://openalex.org/{link}"
-        published = str(work.get("publication_date") or "2026-12-20")
-        if len(published) == 10:
-            published = f"{published}T00:00:00Z"
-        items.append(
-            canonical_index_doc(
-                source="openalex",
-                title=title,
-                link=link,
-                summary=_openalex_abstract(work) or title,
-                external_id=link,
-                published_at=published,
-                feed_label=OPENALEX_WORKS,
-                seq=idx,
-            )
-        )
-    return items
-
-
-def collect_openalex(
-    *,
-    offline: bool = True,
-    query: str = "mangrove",
-    fetcher: Callable[..., Any] | None = None,
-    fixture_bytes: bytes | None = None,
-    timeout: float = FETCH_TIMEOUT_SEC,
-) -> SourceReceipt:
-    def _run() -> list[dict[str, Any]]:
-        if offline and fixture_bytes is None:
-            return _openalex_docs(_OPENALEX_FIXTURE)
-        if fixture_bytes is not None:
-            return _openalex_docs(json.loads(fixture_bytes.decode("utf-8")))
-        params = urllib.parse.urlencode({"search": query})
-        text = _live_text(
-            f"{OPENALEX_WORKS}?{params}",
-            fetcher=fetcher,
-            timeout=timeout,
-            source_id="openalex",
-        )
-        if not text:
-            return []
-        return _openalex_docs(json.loads(text))
-
-    return run_with_receipt("openalex", _run)
-
-
 def _hn_docs(payload: dict[str, Any]) -> list[dict[str, Any]]:
     hits = payload.get("hits") if isinstance(payload, dict) else None
     if not isinstance(hits, list):
@@ -266,7 +197,7 @@ def _hn_docs(payload: dict[str, Any]) -> list[dict[str, Any]]:
                 seq=idx,
             )
         )
-    return items
+    return _stamp("hn_algolia", items)
 
 
 def collect_hn_algolia(

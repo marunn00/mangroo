@@ -57,8 +57,11 @@ class TestVerifierLensApiE2E(unittest.TestCase):
         self.assertLessEqual(res_unver.confidence_pct, CONFIDENCE_CAP_PCT)
 
         # Matching quote gets VERIFIED with confidence capped at CONFIDENCE_CAP_PCT (95)
+        self.assertEqual(verifier.verify(claim="정정", quotes=["정정"], source_texts=["정정"]).verdict,
+                         "UNVERIFIABLE")
         res_ok = verifier.verify(
             claim="1,450억원 정정",
+            evidence_ids=["filing:correction"],
             quotes=["투자금액을 1,450억원으로 정정한다"],
             source_texts=["한빛반도체는 평택 후공정 투자금액을 1,450억원으로 정정한다."],
             initial_confidence_pct=100,
@@ -70,6 +73,7 @@ class TestVerifierLensApiE2E(unittest.TestCase):
         # Conflicting amounts across two primary texts produce CONFLICT
         res_conflict = verifier.verify(
             claim="투자금액 확인",
+            evidence_ids=["filing:original", "filing:correction"],
             quotes=["1,200억원"],
             source_texts=[
                 "보도자료는 투자금액을 1,200억원으로 기재했다.",

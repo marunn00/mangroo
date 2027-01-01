@@ -7,7 +7,15 @@ git clone -b maru/zero-base-v2 https://github.com/Doniserver/mangroo.git
 cd mangroo
 ```
 
-## 2. 한 번에 실행
+## 2. 준비된 환경에서 한 번에 실행
+
+루트 `.venv313`을 준비하고 저장소 루트에서 다음 명령을 사용합니다. `v2/web/dist`가 없으면 설치된 웹 의존성으로 빌드합니다. 기본 주소는 `http://127.0.0.1:8766`이며 `--port 8767`로 포트를 바꿀 수 있습니다. 준비 방법과 pizza-bot MCP 연결은 [루트 안내](../README.md)를 참조하세요.
+
+```bash
+python3 scripts/launch_mangroo.py
+```
+
+### 별도 환경 자동 설치 방식(설치 승인 후)
 
 ```bash
 ./v2/run.sh
@@ -22,7 +30,7 @@ cd mangroo
 
 ## 3. 선택 환경 변수
 
-API 키가 없어도 기본 스냅샷과 오프라인 발췌 모드로 바로 실행됩니다. 실시간 모델·공시 조회를 쓰려면 저장소 루트 또는 `v2/`에 `.env`를 두고 아래 키를 설정합니다.
+API 키가 없어도 기본 스냅샷과 발췌 모드를 사용할 수 있습니다. 실시간 모델·공시 조회를 쓰려면 저장소 루트에 `.env`를 두고 아래 키를 설정합니다. 별도 설치 방식인 `run.sh`는 `v2/`의 `.env`도 읽습니다.
 
 - `GEMINI_API_KEY`
 - `OPENDART_API_KEY`

@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import gzip
+import http.client
 import inspect
 import io
+import ipaddress
 import json
 import random
+import socket
 import sqlite3
 import ssl
 import subprocess
@@ -20,11 +24,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from mangroo.config import FORBIDDEN_PROVIDERS
+from mangroo.config import FORBIDDEN_PROVIDERS, MAX_RESPONSE_BYTES
 from mangroo.security import (
     PolicyViolationError,
     ResponseTooLargeError,
     SSRFBlockedError,
+    _assert_global_ip,
     validate_url,
 )
 
@@ -36,7 +41,6 @@ MAX_ZIP_RATIO = 100
 # low enough not to stampede one host.
 _MAX_HOST_CONCURRENCY = 5
 _MAX_REDIRECTS = 5
-_READ_CAP = MAX_ZIP_UNCOMPRESSED_BYTES
 _BANNED_HOSTS = ("openapi.naver.com", "search.naver.com", "namu.wiki")
 _REDIRECT_CODES = frozenset({301, 302, 303, 307, 308})
 _WALL_MARKERS = ("로그인", "접근이 거부", "access denied", "captcha")
@@ -185,7 +189,9 @@ def _host_banned(host: str) -> bool:
 
 
 def _policy(url: str, *, live: bool) -> str:
-    safe = validate_url(url, resolve_dns=live)
+    # live hops resolve once in pinned_ip. Resolving here as well would query DNS twice.
+    del live
+    safe = validate_url(url, resolve_dns=False)
     host = _host_of(safe)
     if _host_banned(host):
         raise PolicyViolationError(f"Forbidden host blocked by policy: {host}")
@@ -261,16 +267,87 @@ class _RedirectStop(urllib.request.HTTPRedirectHandler):
         raise urllib.error.HTTPError(req.full_url, code, msg, headers, fp)
 
 
+def pinned_ip(url: str) -> str:
+    """Resolve one hop and return the global address the socket must use."""
+    parsed = urllib.parse.urlparse(url)
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not host:
+        raise SSRFBlockedError(f"Missing hostname in URL: {url}")
+    try:
+        literal = ipaddress.ip_address(host)
+    except ValueError:
+        literal = None
+    if literal is not None:
+        _assert_global_ip(str(literal), url)
+        return str(literal)
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise SSRFBlockedError(f"DNS resolution failed for host '{host}': {exc}") from exc
+    if not infos:
+        raise SSRFBlockedError(f"No IP addresses resolved for host '{host}'")
+    chosen = ""
+    for info in infos:
+        ip = info[4][0]
+        _assert_global_ip(ip, url)
+        if not chosen:
+            chosen = ip
+    return chosen
+
+
+def _pin_connection(conn: Any, ip: str) -> Any:
+    def create(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):
+        port = address[1]
+        return socket.create_connection((ip, port), timeout, source_address)
+
+    conn._create_connection = create
+    return conn
+
+
+class _PinnedHTTPS(urllib.request.HTTPSHandler, urllib.request.ProxyHandler):
+    """Pin the socket. An empty proxy map is local, so env proxies cannot skip it."""
+
+    handler_order = 50
+
+    def __init__(self, context=None):
+        urllib.request.ProxyHandler.__init__(self, {})
+        urllib.request.HTTPSHandler.__init__(self, context=context)
+
+    def http_open(self, req):
+        return self._open(req, http.client.HTTPConnection)
+
+    def https_open(self, req):
+        # The handler stores the verified context. Python 3.15 has no separate _check_hostname.
+        return self._open(req, http.client.HTTPSConnection, context=self._context)
+
+    def _open(self, req, connection_cls, **conn_kwargs):
+        ip = getattr(req, "_mangroo_pin", None)
+        if not ip:
+            ip = pinned_ip(req.full_url)
+
+        def factory(host, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, **kwargs):
+            conn = connection_cls(host, timeout=timeout, **kwargs)
+            return _pin_connection(conn, ip)
+
+        return self.do_open(factory, req, **conn_kwargs)
+
+
+def _build_direct_opener(*handlers):
+    """Pass an empty ProxyHandler into this opener only. Do not replace getproxies."""
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}), *handlers)
+
+
 def _read_capped(stream: Any) -> bytes:
     chunks: list[bytes] = []
     total = 0
     while True:
-        chunk = stream.read(65536)
+        chunk = stream.read(min(65536, MAX_RESPONSE_BYTES + 1 - total))
         if not chunk:
             break
         total += len(chunk)
-        if total > _READ_CAP:
-            raise ResponseTooLargeError(f"Response exceeded {_READ_CAP} bytes")
+        if total > MAX_RESPONSE_BYTES:
+            raise ResponseTooLargeError(f"Response exceeded {MAX_RESPONSE_BYTES} bytes")
         chunks.append(chunk)
     return b"".join(chunks)
 
@@ -304,8 +381,10 @@ def _macos_root_context(timeout: float) -> ssl.SSLContext:
 def _open_request(
     req: urllib.request.Request, timeout: float, context: ssl.SSLContext | None = None,
 ) -> tuple[int, bytes, dict[str, str]]:
-    handlers = (_RedirectStop,) if context is None else (_RedirectStop, urllib.request.HTTPSHandler(context=context))
-    opener = urllib.request.build_opener(*handlers)
+    https = _PinnedHTTPS() if context is None else _PinnedHTTPS(context=context)
+    # Two arguments: the TLS retry test unpacks (_RedirectStop, handler).
+    # The handler is itself an empty ProxyHandler, so the env proxy is not installed.
+    opener = urllib.request.build_opener(_RedirectStop, https)
     try:
         with opener.open(req, timeout=timeout) as resp:
             return int(resp.status), _read_capped(resp), {k: v for k, v in resp.headers.items()}
@@ -323,10 +402,31 @@ def _certificate_error(exc: Exception) -> ssl.SSLCertVerificationError | None:
     return reason if isinstance(reason, ssl.SSLCertVerificationError) else None
 
 
-def _urllib_once(url: str, timeout: float, headers: dict[str, str]) -> tuple[int, bytes, dict[str, str]]:
+def post_json(url: str, payload: dict, *, headers: dict[str, str], timeout: float = 5) -> GateResponse:
+    safe = _policy(url, live=True)
+    if safe == "https://api.exa.ai/search":
+        timeout = min(timeout, 5)
+    elif safe not in {
+        "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "https://api.openai.com/v1/chat/completions",
+        "https://api.groq.com/openai/v1/chat/completions",
+    }:
+        raise PolicyViolationError("POST destination is not allowed")
+    status, body, response_headers = _urllib_once(
+        safe, timeout, {**headers, "Content-Type": "application/json"},
+        data=json.dumps(payload).encode("utf-8"),
+    )
+    if not 200 <= status < 300:
+        return GateResponse(safe, status, b"", "", "utf-8", False, False, f"HTTP {status}")
+    text, encoding = decode_bytes(body, _header(response_headers, "Content-Type"))
+    return GateResponse(safe, status, body, text, encoding, False, False, None)
+
+
+def _urllib_once(url: str, timeout: float, headers: dict[str, str], *, data: bytes | None = None) -> tuple[int, bytes, dict[str, str]]:
     req_headers = {"User-Agent": "MANGROO-Tier1/0.1 (stdlib; primary-source-only)"}
     req_headers.update(headers)
-    req = urllib.request.Request(url, headers=req_headers)
+    req = urllib.request.Request(url, data=data, headers=req_headers)
+    req._mangroo_pin = pinned_ip(url)  # type: ignore[attr-defined]
     started = time.monotonic()
     try:
         return _open_request(req, timeout)
@@ -414,7 +514,7 @@ def _connect(cache_path: str | Path) -> sqlite3.Connection:
 
 
 def _cache_get(cache_path: str | Path | None, url: str) -> tuple[str, str] | None:
-    if not cache_path:
+    if not cache_path or _redact(url) != url:
         return None
     conn = _connect(cache_path)
     try:
@@ -427,7 +527,7 @@ def _cache_get(cache_path: str | Path | None, url: str) -> tuple[str, str] | Non
 
 
 def _cache_put(cache_path: str | Path | None, url: str, etag: str, last_modified: str, body: bytes) -> None:
-    if not cache_path:
+    if not cache_path or _redact(url) != url:
         return
     conn = _connect(cache_path)
     try:
@@ -456,7 +556,7 @@ def _record_failure(cache_path: str | Path | None, url: str, source_id: str, err
         conn.execute(
             "INSERT INTO failed_fetches(url, source_id, error, failed_at, attempts) VALUES (?, ?, ?, ?, ?)",
             (
-                url,
+                _redact(url),
                 source_id,
                 _redact(error),
                 time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -506,14 +606,26 @@ def _one_exchange(
     headers: dict[str, str],
     fetcher: Callable[..., Any] | None,
     live: bool,
+    cache_path: str | Path | None,
 ) -> tuple[str, int, bytes, dict[str, str], int]:
     current = _policy(url, live=live)
+    deadline = time.monotonic() + timeout
     invoked = 0
     status = 0
     body = b""
     resp_headers: dict[str, str] = {}
     for hop in range(_MAX_REDIRECTS):
-        result, used = _invoke(fetcher, current, timeout, headers if hop == 0 else {})
+        req_headers = headers.copy() if hop == 0 else {}
+        cached = _cache_get(cache_path, current)
+        if cached:
+            if cached[0]:
+                req_headers.setdefault("If-None-Match", cached[0])
+            if cached[1]:
+                req_headers.setdefault("If-Modified-Since", cached[1])
+        remaining = deadline - time.monotonic() if hop else timeout
+        if remaining <= 0:
+            raise TimeoutError("Redirect exceeded the request timeout")
+        result, used = _invoke(fetcher, current, remaining, req_headers)
         invoked += used
         if fetcher is None:
             status, body, resp_headers = result  # type: ignore[misc]
@@ -551,12 +663,6 @@ def fetch_url(
     live = fetcher is None
     safe_url = _policy(url, live=live)
     req_headers = {str(k): str(v) for k, v in dict(headers or {}).items()}
-    cached = _cache_get(cache_path, safe_url)
-    if cached:
-        if cached[0]:
-            req_headers.setdefault("If-None-Match", cached[0])
-        if cached[1]:
-            req_headers.setdefault("If-Modified-Since", cached[1])
 
     last_exc: Exception | None = None
     index = 0
@@ -570,10 +676,11 @@ def fetch_url(
                 headers=req_headers,
                 fetcher=fetcher,
                 live=live,
+                cache_path=cache_path,
             )
             if used > 1:
                 index += used - 1
-        except ZipBombError as exc:
+        except (ZipBombError, ResponseTooLargeError) as exc:
             _record_failure(cache_path, safe_url, source_id, f"{type(exc).__name__}: {exc}", index)
             raise
         except (PolicyViolationError, SSRFBlockedError):
@@ -600,6 +707,9 @@ def fetch_url(
                 error=None,
             )
 
+        if body.startswith(b"\x1f\x8b\x08"):
+            with gzip.GzipFile(fileobj=io.BytesIO(body)) as stream:
+                body = _read_capped(stream)
         if body.startswith(b"PK"):
             reject_zip_bomb(body)
 
@@ -659,7 +769,7 @@ def retry_failed(
     conn = _connect(cache_path)
     try:
         rows = conn.execute(
-            "SELECT rowid, url, source_id FROM failed_fetches ORDER BY failed_at, rowid LIMIT ?",
+            "SELECT rowid, url, source_id FROM failed_fetches WHERE instr(url, '=REDACTED') = 0 ORDER BY failed_at, rowid LIMIT ?",
             (int(limit),),
         ).fetchall()
         if rows:

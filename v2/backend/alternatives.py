@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 import requests
 
-from .financial import METRICS
+from .financial import FILING, METRICS
 from .hydrate import RUNTIME, source, validate
 from .research import BANNED, KEYS, MIRRORS, STOP, domain, mirror, nouns
 from .synthesize import db
@@ -240,24 +240,26 @@ def alternatives(article, end):
     return rows
 
 
+def sector_issuers(article):
+    text = article["title"]+"\n"+article["text"]
+    return {issuer:sector for sector,issuers in SECTORS.items() if sector in text for issuer in issuers}
+
+
 def sector_context(article):
     with db() as conn:
         if not conn.execute("SELECT name FROM sqlite_master WHERE name='corp_financials'").fetchone():
             return []
     text = article["title"]+"\n"+article["text"]
     rows = []
-    for sector,issuers in SECTORS.items():
-        if sector not in text:
+    for issuer,sector in sector_issuers(article).items():
+        if issuer in text:
             continue
-        for issuer in issuers:
-            if issuer in text:
-                continue
-            with db() as conn:
-                found = conn.execute("""SELECT fiscal_year,metric,amount,filing_url FROM corp_financials
-                                        WHERE issuer=? ORDER BY fiscal_year DESC,metric""",(issuer,)).fetchall()
-            if found:
-                rows.append(dict(sector=sector,issuer=issuer,role="sector_comparator",
-                                 financials=[dict(year=year,metric=metric,amount=amount,url=url) for year,metric,amount,url in found]))
+        with db() as conn:
+            found = conn.execute("""SELECT fiscal_year,metric,amount,filing_url FROM corp_financials
+                                    WHERE issuer=? ORDER BY fiscal_year DESC,metric""",(issuer,)).fetchall()
+        if found:
+            rows.append(dict(sector=sector,issuer=issuer,role="sector_comparator",
+                             financials=[dict(year=year,metric=metric,amount=amount,url=url) for year,metric,amount,url in found]))
     return rows
 
 
@@ -325,23 +327,35 @@ def local_filings(text):
         issuers = [row[0] for row in conn.execute("SELECT DISTINCT issuer FROM corp_financials")
                    if re.search(rf"(?<!\w){re.escape(row[0])}(?:은|는|이|가|을|를|의|과|와|도)?(?!\w)",body)]
         for issuer in issuers:
-            found = conn.execute("""SELECT fiscal_year,metric,amount,filing_url FROM corp_financials
-                                    WHERE issuer=? ORDER BY fiscal_year DESC""",(issuer,)).fetchall()
-            grouped={}
-            for year,metric,amount,url in found:
-                grouped.setdefault(year,dict(url=url))[metric]=amount
-            for year,item in list(grouped.items())[:3]:
-                prior=grouped.get(year-1,{})
-                accounts=[]
-                for metric in METRICS:
-                    if metric in item and metric in prior:
-                        accounts.append(dict(metric=metric,account=metric,current=item[metric],previous=prior[metric],
-                                              current_period=f"{year}년 연간",previous_period=f"{year-1}년 연간",unit="KRW",receipt=item["url"].rpartition("=")[2]))
-                if accounts:
-                    filing=source(item["url"],f"{issuer} {year}년 연간 연결 손익계산서",
-                                  "\n".join(f"{issuer} {year}년 연간 연결 {a['metric']}은 {a['current']:,}원이다." for a in accounts),"","dart")
-                    rows.append(dict(filing,issuer=issuer,year=year,period="연간",financials=accounts,role="local_annual"))
+            rows.extend(annual_sources(issuer,annual_rows(conn,issuer)))
     return rows
+
+
+def annual_sources(issuer,grouped):
+    for year,item in list(grouped.items())[:3]:
+        prior=grouped.get(year-1,{})
+        accounts=[]
+        for metric in METRICS:
+            if metric in item:
+                accounts.append(dict(metric=metric,account=metric,current=item[metric],previous=prior.get(metric),previous_url=prior.get("url"),
+                                      current_period=f"{year}년 연간",previous_period=f"{year-1}년 연간",unit="KRW",receipt=item["url"].rpartition("=")[2]))
+        if accounts:
+            filing=source(item["url"],f"{issuer} {year}년 연간 연결 손익계산서",
+                          "\n".join(f"{issuer} {year}년 연간 연결 {a['metric']}은 {a['current']:,}원이다." for a in accounts),"","dart")
+            yield dict(filing,issuer=issuer,year=year,period="연간",financials=accounts,role="local_annual")
+
+
+def annual_rows(conn,issuer):
+    found = conn.execute("""SELECT fiscal_year,metric,amount,currency,filing_url,receipt FROM corp_financials
+                            WHERE issuer=? ORDER BY fiscal_year DESC""",(issuer,)).fetchall()
+    years, invalid = {}, set()
+    for year,metric,amount,currency,url,receipt in found:
+        if (currency!="KRW" or type(amount) is not int or url!=FILING+str(receipt)
+                or year in years and years[year]["url"]!=url):
+            invalid.add(year)
+            continue
+        years.setdefault(year,dict(year=year,currency=currency,url=url))[metric] = amount
+    return {year:item for year,item in years.items() if year not in invalid}
 
 
 def financial_context(issuers):
@@ -350,11 +364,7 @@ def financial_context(issuers):
         if not conn.execute("SELECT name FROM sqlite_master WHERE name='corp_financials'").fetchone():
             return []
         for issuer in issuers:
-            found = conn.execute("""SELECT fiscal_year,metric,amount,currency,filing_url FROM corp_financials
-                                    WHERE issuer=? ORDER BY fiscal_year DESC""",(issuer,)).fetchall()
-            years = {}
-            for year,metric,amount,currency,url in found:
-                years.setdefault(year,dict(year=year,currency=currency,url=url))[metric] = amount
+            years = annual_rows(conn,issuer)
             if years:
                 rows.append(dict(issuer=issuer,years=[years[year] for year in sorted(years,reverse=True)[:3]]))
     return rows

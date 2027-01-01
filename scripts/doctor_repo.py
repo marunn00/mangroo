@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sqlite3
@@ -15,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SECRET_RE_SRC = r"(?:(?<![A-Za-z0-9])sk-|ghp_|gho_|github_pat_|xai-|AIza|AKIA)[A-Za-z0-9_\-]{8,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
 HOME_MARK = "/" + "Users/"
 TEXT_SUFFIXES = {".py", ".md", ".html", ".js", ".ts", ".css", ".yml", ".yaml", ".toml", ".json", ".txt", ".example", ".mdc"}
-SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", "venv", "runtime", "traces", ".dot", "dist", "build", ".forge"}
+SKIP_DIRS = {".git", "__pycache__", "node_modules", ".venv", ".venv313", "venv", "runtime", "traces", ".dot", "dist", "build", ".forge"}
 
 
 def _fail(rows: list[str]) -> int:
@@ -109,6 +110,38 @@ def check_leaks() -> list[str]:
     return []
 
 
+def check_provenance(root=ROOT) -> list[str]:
+    schema = root / "contracts/chunk_provenance.schema.json"
+    protocol = root / "docs/HARNESS_REVERSE_ENG_PROTOCOL.md"
+    missing = [p.name for p in (schema, protocol, root / "docs/ESCALATION_QUEUE.md") if not p.is_file()]
+    if missing:
+        return missing
+    sys.path.insert(0, str(ROOT / "src"))
+    from mangroo.storage.chunker import chunk_document, validate_provenance
+    try:
+        contract = json.loads(schema.read_text(encoding="utf-8"))
+        text = "공시 내용을 확인했다.\r\n두 번째 근거다."
+        meta = dict(doc_id="audit", event_id="audit", source_id="audit", source_name="검사 표본",
+                    source_url="https://example.org/audit", authority_tier="T1",
+                    facets={"domain": ["CORP"]},
+                    published_at="2026-01-01T00:00:00Z", ingested_at="2026-01-01T00:01:00Z")
+        parsed = chunk_document(text, meta=meta)
+        for kind in ("parents", "sentences"):
+            if not parsed[kind]:
+                return [f"missing {kind}"]
+            for row in parsed[kind]:
+                p = validate_provenance(row["provenance"], text)
+                if (set(p) != set(contract["required"]) or not set(p) <= contract["properties"].keys()
+                        or p["evidence_quote"] != row["text"] or any(p[k] != v for k, v in meta.items())):
+                    return [f"{kind}: invalid chunk provenance"]
+    except (KeyError, ValueError, TypeError, OSError) as exc:
+        return [f"chunk provenance: {exc}"]
+    finally:
+        sys.path.pop(0)
+    print("chunk provenance: parents + sentences OK")
+    return []
+
+
 def run_tests() -> int:
     proc = subprocess.run(
         [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
@@ -127,6 +160,7 @@ def main() -> int:
     if sql_problem:
         problems.append(sql_problem)
     check_env()
+    problems.extend(check_provenance())
     problems.extend(check_leaks())
     if problems:
         return _fail(problems)

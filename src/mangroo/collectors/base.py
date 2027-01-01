@@ -25,10 +25,18 @@ class SourceReceipt:
     elapsed_ms: float = 0.0
     error: str | None = None
     not_modified: bool = False
+    metrics: dict[str, Any] = field(default_factory=dict)
+    dart_status: str | None = None
+    dart_message: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         result = asdict(self)
         result.pop("not_modified")
+        if self.dart_status is None and self.dart_message is None:
+            result.pop("dart_status")
+            result.pop("dart_message")
+        if not self.metrics:
+            result.pop("metrics")
         return result
 
 

@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from mangroo.models import extract_valid, is_primary_source, overlay_grounded, resolve_extract
+from mangroo.models import extract_valid, is_primary_source, overlay_grounded, resolve_extract, secondary_framings
 from mangroo.config import (
     DAILY_LLM_CALL_CAP,
     DEFAULT_LENSES_DIR,
@@ -22,7 +22,8 @@ from mangroo.config import (
     MAX_RESPONSE_BYTES,
 )
 from mangroo.security import fence_untrusted_doc, safe_fetch_bytes, sanitize_untrusted_text
-from mangroo.storage.ledger import BiTemporalLedger
+from mangroo.storage.graph import maxsim
+from mangroo.storage.ledger import BiTemporalLedger, document_facets
 
 _TOKEN_CHUNK_RE = re.compile(r"[A-Za-z0-9_]+|[가-힣]{1,2}|[^\s]")
 
@@ -158,11 +159,124 @@ def lens_cache_hash(lens: LensCartridge) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+_PROFILE_TOKEN_RE = re.compile(r"[0-9A-Za-z가-힣]{2,}")
+_HALF_LIFE_RANK = {"hours": 0, "weeks": 1, "months": 2, "years": 3}
+_READ_SCOPES = frozenset({"all", "read_only", "frontier"})
+
+
+def _codes(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value] if value else []
+    if isinstance(value, list):
+        return [item for item in value if isinstance(item, str) and item]
+    return []
+
+
+def _event_facets(event: dict[str, Any]) -> dict[str, Any]:
+    meta = event.get("meta") if isinstance(event.get("meta"), dict) else {}
+    facets = meta.get("facets") if isinstance(meta.get("facets"), dict) else None
+    if isinstance(facets, dict) and isinstance(facets.get("domain"), list):
+        return facets
+    return document_facets(
+        {
+            "source": event.get("source") or "",
+            "title": event.get("title") or "",
+            "raw_text": event.get("body_text") or event.get("summary") or "",
+            "meta": meta,
+        }
+    )
+
+
+def _profile_keeps(event: dict[str, Any], extract: dict[str, Any], facets: dict[str, Any], profile: dict[str, Any]) -> bool:
+    for key, facet_key in (
+        ("preferred_domains", "domain"),
+        ("preferred_desks", "desk"),
+        ("preferred_geos", "geo"),
+    ):
+        wanted = _codes(profile.get(key))
+        if wanted and not set(wanted) & set(_codes(facets.get(facet_key))):
+            return False
+    if profile.get("decision_maker_only"):
+        people = extract.get("stakeholders") if isinstance(extract.get("stakeholders"), dict) else {}
+        if not _codes(people.get("decision_maker")):
+            return False
+    try:
+        limit = float(profile.get("max_arousal_y", 1))
+    except (TypeError, ValueError):
+        limit = 1.0
+    intensity = extract.get("intensity_y")
+    if isinstance(intensity, (int, float)) and not isinstance(intensity, bool) and float(intensity) > limit:
+        return False
+    scope = str(profile.get("read_scope") or "all")
+    if scope not in _READ_SCOPES:
+        return False
+    event_id = str(event.get("event_id") or "")
+    read_ids = {str(item) for item in _codes(profile.get("read_event_ids"))}
+    frontier_ids = {str(item) for item in _codes(profile.get("frontier_event_ids"))}
+    if scope == "read_only" and event_id not in read_ids:
+        return False
+    if scope == "frontier" and event_id not in frontier_ids:
+        return False
+    return True
+
+
+def _token_list(*parts: str) -> list[str]:
+    found: list[str] = []
+    for part in parts:
+        for token in _PROFILE_TOKEN_RE.findall(part.casefold()):
+            if token not in found:
+                found.append(token)
+    return found
+
+
+def _maxsim_clusters(
+    event: dict[str, Any],
+    facets: dict[str, Any],
+    neighbors: list[dict[str, Any]],
+    hop: int,
+) -> list[list[str]]:
+    """Hop 0 is this event. Later hops are graph neighbors already inside that distance, never a made-up domain or geo."""
+    direct = _token_list(
+        str(event.get("title") or ""),
+        str(event.get("summary") or ""),
+        " ".join(_codes(facets.get("desk"))),
+    )
+    if hop <= 0:
+        return [direct]
+    clusters: list[list[str]] = []
+    for neighbor in neighbors:
+        if neighbor.get("event_id") != event.get("event_id"):
+            continue
+        try:
+            distance = int(neighbor.get("hop") or 0)
+        except (TypeError, ValueError):
+            continue
+        if distance < 1 or distance > hop:
+            continue
+        tokens = _token_list(str(neighbor.get("title") or ""), str(neighbor.get("summary") or ""))
+        if tokens:
+            clusters.append(tokens)
+    return clusters or [[]]
+
+
+def _profile_query(profile: dict[str, Any], lens: LensCartridge) -> list[str]:
+    parts = [
+        " ".join(_codes(profile.get("preferred_domains"))),
+        " ".join(_codes(profile.get("preferred_desks"))),
+        " ".join(_codes(profile.get("preferred_geos"))),
+        " ".join(lens.keywords),
+    ]
+    if not profile.get("ephemeral_mode"):
+        parts.append(" ".join(_codes(profile.get("watch_entities"))))
+    return _token_list(*parts)
+
+
 def score_event_for_lens(
     event: dict[str, Any],
     lens: LensCartridge,
     *,
     feedback_delta: float = 0.0,
+    profile: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Deterministically score an event against a lens cartridge's 4 axes + user feedback."""
     source = str(event.get("source") or "")
@@ -182,7 +296,7 @@ def score_event_for_lens(
         + w["correction_risk"] * risk_axis
     ) / denom
     final_score = round(max(0.0, min(1.0, raw_score + feedback_delta)), 4)
-    return {
+    result = {
         "score": final_score,
         "matched_keywords": hits,
         "axes": {
@@ -193,6 +307,57 @@ def score_event_for_lens(
         },
         "feedback_delta": round(feedback_delta, 4),
     }
+    if profile is None:
+        return result
+    extract = resolve_extract(event)
+    facets = _event_facets(event)
+    try:
+        hop = int(profile.get("unfamiliarity_hop") or 0)
+    except (TypeError, ValueError):
+        hop = 0
+    if hop not in (0, 1, 2):
+        hop = 0
+    if not _profile_keeps(event, extract, facets, profile):
+        result["score"] = 0.0
+        result["maxsim"] = 0.0
+        result["hop"] = hop
+        result["kept"] = False
+        return result
+    query = _profile_query(profile, lens)
+    neighbors = profile.get("concept_hops") if isinstance(profile.get("concept_hops"), list) else []
+    clusters = _maxsim_clusters(event, facets, neighbors, hop)
+    similarity = maxsim(query, clusters) if query else 0.0
+    blended = min(1.0, domain_axis * 0.5 + similarity * 0.5)
+    adjusted = (
+        w["primary_source"] * primary_axis
+        + w["delta"] * delta_axis
+        + w["domain_match"] * blended
+        + w["correction_risk"] * risk_axis
+    ) / denom
+    mode = str(profile.get("signal_mode") or "balanced")
+    if mode == "alert":
+        adjusted += 0.05 * risk_axis
+    elif mode == "calm":
+        adjusted -= 0.05 * risk_axis
+    focus = str(profile.get("framing_focus") or "")
+    text = f"{event.get('title') or ''} {event.get('body_text') or event.get('summary') or ''}"
+    frames = [extract.get("framing_axis"), *secondary_framings(text)]
+    if focus and focus in frames:
+        adjusted += 0.05
+    horizon = str(profile.get("time_horizon") or "")
+    life = str(extract.get("half_life") or "")
+    if horizon in {"hours", "months", "years"} and life in _HALF_LIFE_RANK:
+        target = {"hours": 0, "months": 2, "years": 3}[horizon]
+        adjusted -= 0.03 * abs(_HALF_LIFE_RANK[life] - target)
+    goal = str(profile.get("goal_lens") or "")
+    if goal and goal != lens.lens_id:
+        adjusted -= 0.02
+    result["axes"]["domain_match"] = round(blended, 3)
+    result["score"] = round(max(0.0, min(1.0, adjusted + feedback_delta)), 4)
+    result["maxsim"] = round(similarity, 4)
+    result["hop"] = hop
+    result["kept"] = True
+    return result
 
 
 class ModelNeutralAdapter:
@@ -362,10 +527,10 @@ class ModelNeutralAdapter:
     @staticmethod
     def _offline_brief(event: dict[str, Any], lens: LensCartridge, *, mode: str, reason: str) -> dict[str, Any]:
         summary = sanitize_untrusted_text(str(event.get("summary") or event.get("title") or ""))
-        prefix = "[정정]" if event.get("is_correction") else "[1차]"
+        prefix = "[정정] " if event.get("is_correction") else ""
         return {
             "mode": mode,
             "degraded": mode != "offline_deterministic",
-            "brief": f"{prefix} ({lens.name}) {summary}",
+            "brief": f"{prefix}{summary}",
             "reason": reason,
         }

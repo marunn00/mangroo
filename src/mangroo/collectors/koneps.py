@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any, Callable
 
 from mangroo.collectors.base import SourceReceipt, official_today, run_with_receipt
+from mangroo.collectors.normalizer import finish_doc, http_cache_path
+from mangroo.collectors.registry import attach_source_meta
 from mangroo.collectors.http_gate import fetch_url
 from mangroo.collectors.hwpx_parser import extract_hwpx_text
 from mangroo.config import DEFAULT_FIXTURES_DIR, FETCH_TIMEOUT_SEC, KONEPS_CHUNK_DAYS
@@ -134,6 +136,7 @@ def join_koneps_3stage(
                 "meta": {"bidNtceNo": no, "bidNtceOrd": ord_no, "stage": "pre_spec", "stage_num": 1},
             }
         )
+        attach_source_meta(canonical_docs[-1], "koneps_pre_spec")
 
     for row in bid_notices:
         no, ord_no = _make_key(row)
@@ -169,6 +172,7 @@ def join_koneps_3stage(
                 "meta": {"bidNtceNo": no, "bidNtceOrd": ord_no, "stage": "bid_notice", "stage_num": 2},
             }
         )
+        attach_source_meta(canonical_docs[-1], "koneps_bid")
 
     for row in awards:
         no, ord_no = _make_key(row)
@@ -210,8 +214,9 @@ def join_koneps_3stage(
                 },
             }
         )
+        attach_source_meta(canonical_docs[-1], "koneps_award")
 
-    return canonical_docs
+    return [finish_doc(doc) for doc in canonical_docs]
 
 
 def _items_from_koneps_payload(parsed: Any) -> list[dict[str, Any]]:
@@ -248,7 +253,7 @@ def _attach_hwpx(
                 raw_url,
                 timeout=timeout,
                 fetcher=fetcher,
-                cache_path=cache_path,
+                cache_path=http_cache_path(raw_url, cache_path),
                 source_id="koneps",
                 attempts=3,
             )
@@ -267,6 +272,7 @@ def _attach_hwpx(
                 doc["raw_text"] = sanitize_untrusted_text(f"{doc['raw_text']}\n{text}")
                 doc["summary"] = doc["raw_text"][:280]
                 meta["hwpx_status"] = "ok"
+                finish_doc(doc)
 
 
 def collect_koneps(
@@ -302,9 +308,10 @@ def collect_koneps(
         for chunk_start, chunk_end in split_date_chunks(
             start_date or (today - dt.timedelta(days=1)), end_date or today, days=KONEPS_CHUNK_DAYS,
         ):
+            decoded_key = urllib.parse.unquote(key)
             params = urllib.parse.urlencode(
                 {
-                    "serviceKey": key,
+                    "serviceKey": decoded_key,
                     "type": "json",
                     "inqryDiv": "1",
                     "inqryBgnDt": chunk_start.strftime("%Y%m%d0000"),
@@ -319,7 +326,7 @@ def collect_koneps(
                     url,
                     timeout=timeout,
                     fetcher=fetcher,
-                    cache_path=cache_path,
+                    cache_path=http_cache_path(url, cache_path),
                     source_id="koneps",
                     attempts=3,
                 )

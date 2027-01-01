@@ -121,6 +121,13 @@ def _eval_deeptrace_unsupported() -> dict:
             "expected": "UNVERIFIABLE",
         },
         {
+            "claim": "근거 식별자가 없는 일치 인용",
+            "quotes": ["투자금액을 1,450억원으로 정정한다"],
+            "sources": ["한빛반도체는 투자금액을 1,450억원으로 정정한다."],
+            "evidence_ids": [],
+            "expected": "UNVERIFIABLE",
+        },
+        {
             "claim": "정확히 일치하는 1차 인용",
             "quotes": ["투자금액을 1,450억원으로 정정한다"],
             "sources": ["한빛반도체는 투자금액을 1,450억원으로 정정한다."],
@@ -128,18 +135,21 @@ def _eval_deeptrace_unsupported() -> dict:
         },
     ]
     unsupported_verified = 0
+    verdict_mismatches = 0
     for case in cases:
         res = verifier.verify(
             claim=case["claim"],
             quotes=case["quotes"],
             source_texts=case["sources"],
+            evidence_ids=case.get("evidence_ids", ["filing:correction"]),
         )
         if case["expected"] == "UNVERIFIABLE" and res.verdict == "VERIFIED":
             unsupported_verified += 1
-        if case["expected"] == "VERIFIED" and res.verdict != "VERIFIED":
-            unsupported_verified += 1
+        if case["expected"] != res.verdict:
+            verdict_mismatches += 1
     return {
         "unsupported_verified": unsupported_verified,
+        "verdict_mismatches": verdict_mismatches,
         "cases_checked": len(cases),
     }
 
@@ -158,6 +168,7 @@ def main(argv: list[str] | None = None) -> int:
         and order["correction_misses"] == 0
         and order["out_of_order_linearizable"] is True
         and trace["unsupported_verified"] == 0
+        and trace["verdict_mismatches"] == 0
     )
     report = {
         "passed": passed,

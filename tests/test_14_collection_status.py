@@ -100,7 +100,8 @@ class TestCollectionStatus(unittest.TestCase):
             with collect("?sources=all") as response:
                 sources = [row["source"] for row in json.load(response)["receipts"]]
                 self.assertEqual(sources[:3], ["dart", "koneps", "rss"])
-                self.assertIn("gdelt", sources)
+                self.assertIn("guardian", sources)
+                self.assertNotIn("gdelt", sources)
             for query in ("?sources=unknown", "?sources=", "?sources=core&sources=all"):
                 with self.assertRaises(urllib.error.HTTPError) as caught:
                     collect(query)

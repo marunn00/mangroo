@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toast, Toaster } from 'sonner'
-import { analyze, samples, snapshot, sourceItem, TIMEOUT, type Analysis, type Progress, type Recent, type PressItem } from './api'
+import { analyze, checkedAudit, samples, snapshot, sourceItem, TIMEOUT, type Analysis, type Progress, type Recent, type PressItem, type Mode } from './api'
 import SearchHeader from './components/SearchHeader'
 import SourcesStrip from './components/SourcesStrip'
 import CitationReader from './components/CitationReader'
@@ -13,13 +13,14 @@ import { ReadingGuide, Assistant } from './components/ReadingGuide'
 import { PressDesk, FrontPage, RelatedPress } from './components/PressDesk'
 import type { JournalSeed } from './components/PressJournal'
 
-const Journal = lazy(()=>import('./components/PressJournal'))
-const FocusEdition = lazy(()=>import('./components/FocusEdition'))
+import FocusEdition from './components/FocusEdition'
 
+const Journal = lazy(()=>import('./components/PressJournal'))
 const ScrollyStory = lazy(() => import('./components/ScrollyStory'))
 const SourceAuditBoard = lazy(() => import('./components/viz/SourceAuditBoard'))
 const StormDialog = lazy(() => import('./components/StormDialog'))
-const pages = [['front','첫 면'],['home','분석'],['press','비교'],['folders','보관함']] as const
+const ClaimEdition = lazy(()=>import('./components/ClaimEdition'))
+const pages = [['front','첫 면'],['home','분석'],['claim','논리 심문'],['press','비교'],['folders','보관함']] as const
 type Page = typeof pages[number][0] | 'news' | 'journal' | 'assistant'
 
 export default function App() {
@@ -65,7 +66,7 @@ export default function App() {
   function navigate(next:Page) {
     if (active.current) restore()
     if (next==='journal') setSeed(undefined)
-    if (next==='home' && !last.current) return void search(samples[0][1],[],true)
+    if (next==='home' && (!last.current || last.current.data.mode==='claim')) return void search(samples[0][1],[],true)
     if ((next==='news' || next==='folders') && !desk.busy) void desk.load()
     setPage(next)
     window.scrollTo(0,0)
@@ -90,9 +91,9 @@ export default function App() {
     await search(item.id,[],item.sample,true)
   }
 
-  async function search(input:string, path:Recent[] = [], saved = false, byId = false, target:Page='home', section?:'#story') {
+  async function search(input:string, path:Recent[] = [], saved = false, byId = false, target:Page='home', section?:'#story', mode:Mode='article') {
     active.current?.abort()
-    setPage(input?'home':'front')
+    setPage(input ? mode==='claim'?'claim':'home' : 'front')
     if (location.search || location.hash) window.history.replaceState(null,'',location.pathname)
     highlight([])
     filterSources([])
@@ -108,7 +109,7 @@ export default function App() {
     const controller = new AbortController()
     active.current = controller
     const signal = AbortSignal.any([controller.signal,AbortSignal.timeout(TIMEOUT.analysis)])
-    setProgress({input:byId?'저장한 기사':input,stage:saved || byId ? '저장본 열기' : '원문 읽기'})
+    setProgress({mode,input:byId?'저장한 기사':input,stage:saved || byId ? '저장본 열기' : mode==='claim'?'근거와 반증 수집':'원문 읽기'})
     try {
       let data:Analysis | undefined
       if (byId && !saved) {
@@ -119,21 +120,26 @@ export default function App() {
         try {
           data = await analyze(input, signal, part => {
             if (!signal.aborted) setProgress(prev => ({...prev,...part,token:(prev.token||'')+(part.token||'')}))
-          })
+          },mode)
         } catch (reason) {
           if (controller.signal.aborted || reason instanceof RangeError) throw reason
         }
       }
-      const offline = !data
-      data ??= (await snapshot(controller.signal)).analyses.find(item => byId ? item.id===input : item.input===input || item.article.url===input)
+      const offline = !data || !!data.saved_example
+      if (!data) {
+        const book = await snapshot(controller.signal)
+        data = [...book.analyses,...book.claim_examples ?? []].find(item => byId ? item.id===input :
+          (item.mode ?? 'article')===mode && (item.input===input || item.article.url===input))
+      }
       if (!data) throw Error()
+      if (data.mode==='claim') await checkedAudit(data)
       if (controller.signal.aborted) return
       last.current = {data,path,offline}
       if (section==='#story') window.history.replaceState(null,'',section)
-      setPage(target)
+      setPage(data.mode==='claim'?'claim':target)
       setResult(data)
       setProgress({...data,offline})
-      const recent = {id:data.id,title:data.article.title,input:data.input}
+      const recent = {id:data.id,title:data.article.title,input:data.input,mode:data.mode}
       setHistory(old => [recent,...old.filter(item => item.id!==recent.id)].slice(0,30))
     } catch (reason) {
       if (controller.signal.aborted) return
@@ -150,9 +156,16 @@ export default function App() {
   const analysis=result && {id:result.id,sample:!!progress.offline}
   const article=result && {...sourceItem(result.article),analysis}
   return <>
-    <SearchHeader input={page==='home'?progress.input:undefined} search={search} openSample={input=>search(input,[],true)} history={history} error={error}
+    <SearchHeader input={page==='home'?progress.input:undefined} search={(input,mode)=>search(input,[],false,false,'home',undefined,mode)} openSample={(input,mode)=>search(input,[],true,false,'home',undefined,mode)} onCompare={compare}
+      onSelectInstrument={target=>{
+        if (target==='press') navigate('press')
+        else if (target==='claim') navigate('claim')
+        else navigate('home')
+      }}
+      history={history} error={error}
+      claim={page==='claim'} composing={page==='claim' && progress.mode!=='claim'}
       home={page==='front'||(page==='home'&&!progress.input)} archive={<Archive desk={desk}/>} front={<FrontPage onCompare={compare} onRead={url=>search(url,[],true,false,'home','#story')} onJournal={record}/>}
-      storm={<Suspense fallback={null}><StormDialog key={result?.id} data={result} offline={!result||!!progress.offline}/></Suspense>}>
+      storm={<Suspense fallback={null}><StormDialog key={result?.id} data={page==='front'?undefined:result} offline={page==='front'||!result||!!progress.offline}/></Suspense>}>
       <div className="editions">
         {pages.map(([key,label])=><button key={key} aria-current={page===key?'page':undefined} onClick={()=>navigate(key)}>{label}</button>)}
       </div>
@@ -161,15 +174,20 @@ export default function App() {
       {([['folders','폴더'],['journal','저널'],['news','뒷소식'],['assistant','AI 도우미']] as const).map(([key,label])=>
         <button key={key} aria-current={page===key?'page':undefined} onClick={()=>navigate(key)}>{label}</button>)}
     </nav>}
-    {page==='press' && <PressDesk selection={comparison} select={setComparison} onJournal={record} onRead={read}/>}
-    {page==='journal' && <Suspense fallback={<p role="status">저널을 여는 중입니다.</p>}><Journal seed={seed} onRead={source=>source.analysis?openSaved(source.analysis):read(source.url)} onCompare={entry=>{
+    {page==='press' && <div className="mist-arrive"><PressDesk selection={comparison} select={setComparison} onJournal={record} onRead={read}/></div>}
+    {page==='journal' && <div className="mist-arrive"><Suspense fallback={<p role="status">저널을 여는 중입니다.</p>}><Journal seed={seed} onRead={source=>source.analysis?openSaved(source.analysis):read(source.url)} onCompare={entry=>{
       const sources=entry.related?[entry,entry.related]:[entry]
       compare(entry.title,sources.map(({title,url,publisher,date,quote,analysis})=>({title,url,publisher,date,excerpt:quote,analysis})),true)
-    }}/></Suspense>}
-    {(page==='news'||page==='folders') && <LibraryPage desk={desk} news={page==='news'} read={openSaved} home={()=>navigate('home')} analyze={search}/>}
-    {page==='assistant' && <Assistant result={result} offline={!!progress.offline} folders={desk.library?.folders || []}
-      read={item=>search(item.id,[],item.sample,true,'assistant')} example={url=>search(url,[],true,false,'assistant')} home={()=>navigate('home')}/>}
-    {page==='home' && progress.input && <main className="page">
+    }}/></Suspense></div>}
+    {(page==='news'||page==='folders') && <div className="mist-arrive"><LibraryPage desk={desk} news={page==='news'} read={openSaved} home={()=>navigate('home')} analyze={search}/></div>}
+    {page==='assistant' && <div className="mist-arrive"><Assistant result={result} offline={!!progress.offline} folders={desk.library?.folders || []}
+      read={item=>search(item.id,[],item.sample,true,'assistant')} example={url=>search(url,[],true,false,'assistant')} home={()=>navigate('home')}/></div>}
+    {page==='claim' && result?.mode==='claim' && <main className="page mist-arrive">
+      <Suspense fallback={<p role="status">근거를 펼치고 있습니다.</p>}>
+        <ClaimEdition key={result.id} data={result} offline={!!progress.offline}/>
+      </Suspense>
+    </main>}
+    {(page==='home' || (page==='claim' && progress.mode==='claim' && !result)) && progress.input && <main className="page mist-arrive">
       {result && article ? <Suspense fallback={<p role="status">화면을 준비하고 있습니다.</p>}>
         <FocusEdition key={result.id} data={result} onCompare={query=>compare(query,[{...article,excerpt:query}],true)}
           onJournal={quote=>record({...article,quote})} actions={<SaveArticle desk={desk} data={result} sample={!!progress.offline}/>}>
@@ -197,7 +215,7 @@ export default function App() {
         <div><h1>{progress.article?.title || progress.input.slice(0,100)}</h1>
           {progress.summary?.easy.map(item => <p key={item}>{item}</p>)}
           {!progress.summary && progress.token && <p className="tokens">{progress.token}</p>}
-          <button onClick={restore}>분석 중지</button>
+          <button onClick={()=>{restore();setPage(last.current ? last.current.data.mode==='claim'?'claim':'home':'front')}}>분석 중지</button>
           <i/><i/><i/></div><div><h2>주장과 근거를 살펴보고 있습니다</h2><i/><i/><i/></div>
       </div></>}
     </main>}

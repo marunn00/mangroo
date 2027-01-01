@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import re
+from urllib.parse import urlsplit
 from typing import Any
 
 PROVENANCE_HOPS = (0, 1, 2, 3)
@@ -12,6 +13,7 @@ STANCE_POLARITIES = ("support", "oppose", "mixed", "none")
 NEUTRAL_BUCKETS = ("primary_fact", "contested_core", "low_signal_noise", "directional")
 FRAMING_AXES = ("economic", "regulatory_risk", "tech_efficiency", "power_conflict", "sentiment")
 HALF_LIVES = ("hours", "weeks", "months", "years")
+TIME_HORIZONS = ("hours", "months", "years")
 STAKEHOLDER_LIMIT = 3
 
 _PRIMARY_SOURCES = frozenset({"dart", "koneps", "hwpx", "law", "statute"})
@@ -88,6 +90,11 @@ def _norm_source(source: str) -> str:
     return (source or "").strip().lower()
 
 
+def publisher_domain(url: str) -> str:
+    host = (urlsplit(url).hostname or "").rstrip(".")
+    return host.removeprefix("www.").removeprefix("m.")
+
+
 def source_kind(source: str, meta: dict[str, Any] | None = None) -> str:
     """Trust the recorded source before any wording in the body."""
     src = _norm_source(source)
@@ -98,6 +105,8 @@ def source_kind(source: str, meta: dict[str, Any] | None = None) -> str:
         return "primary"
     if src in _COMMUNITY_SOURCES:
         return "community"
+    if tier == "T1" and not src:
+        return "primary"
     if src in _DIRECT_SOURCES or documented == "direct" or (tier == "T2" and src not in _MEDIA_SOURCES):
         return "direct"
     if src in _MEDIA_SOURCES or tier == "T3":
@@ -183,6 +192,21 @@ def _framing(text: str) -> str:
     return "sentiment"
 
 
+def secondary_framings(text: str) -> list[str]:
+    """Other axes that also match. The primary axis stays inside extract_unified."""
+    found: list[str] = []
+    if any(word in text for word in _REGULATORY):
+        found.append("regulatory_risk")
+    if any(word in text for word in _POWER):
+        found.append("power_conflict")
+    if any(word in text for word in _ECONOMIC):
+        found.append("economic")
+    if any(word in text for word in _TECH):
+        found.append("tech_efficiency")
+    primary = _framing(text)
+    return [axis for axis in found if axis != primary]
+
+
 def _warning(kind: str, gate: str) -> str:
     if kind in {"primary", "direct", "media"}:
         return ""
@@ -221,9 +245,13 @@ def _axes(gate: str, polarity: str) -> tuple[float, float]:
     return 0.0, 0.2
 
 
-def _half_life(hops: int, gate: str) -> str:
-    if gate == "noise" or hops >= 3:
+def _half_life(hops: int, gate: str, text: str) -> str:
+    if gate == "noise" or hops >= 3 or re.search(r"\b속보\b|\bbreaking news\b", text, re.I):
         return "hours"
+    if "장기 구조" in text or "구조적 변화" in text or "장기 계획" in text:
+        return "years"
+    if "중기 계획" in text or "분기 전망" in text:
+        return "months"
     if hops == 0:
         return "years"
     if hops == 1:
@@ -284,7 +312,7 @@ def extract_unified(
         "hidden_premise": _premise(blob),
         "stakeholders": people,
         "omissions": _omissions(blob, hops=hops, gate=gate, decision_maker=people["decision_maker"]),
-        "half_life": _half_life(hops, gate),
+        "half_life": _half_life(hops, gate, blob),
         "polarity_x": polarity_x,
         "intensity_y": intensity_y,
         "pragmatic_warning": _warning(kind, gate),
@@ -370,6 +398,7 @@ def stamp_document_extract(doc: dict[str, Any]) -> dict[str, Any]:
     meta.pop("extract", None)
     source, title, text, _meta = _record_text({**doc, "meta": meta})
     meta["extract"] = extract_unified(text, source=source, title=title, meta=meta)
+    meta["secondary_framings"] = secondary_framings(f"{title}\n{text}")
     stamped = dict(doc)
     stamped["meta"] = meta
     return stamped

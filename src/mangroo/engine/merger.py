@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from mangroo.collectors.normalizer import _nouns
 from mangroo.config import MERGE_COSINE_THRESHOLD
 from mangroo.storage.hybrid_index import HybridIndex, cosine_similarity, embed_text
 from mangroo.storage.ledger import BiTemporalLedger
@@ -46,6 +47,7 @@ class EventMerger:
                 return str(existing_url["event_id"]), True, "rule:url", 1.0
 
         query_text = f"{doc.get('title', '')} {doc.get('summary', '')}"
+        title_words = set(_nouns(doc.get("title", "").casefold()))
         hits = self.index.search_rrf(query_text, limit=5)
         best_event_id: str | None = None
         best_sim = 0.0
@@ -57,8 +59,14 @@ class EventMerger:
             # Never allow secondary RSS rehashes to overwrite or supersede primary disclosures.
             if source == "rss" and cand["source"] in ("dart", "koneps"):
                 continue
+            # A vector hit may belong to an old revision, not today's headline.
+            other_words = set(_nouns(cand["title"].casefold()))
+            if not title_words.intersection(other_words):
+                continue
+            if len(title_words & other_words) < self.cosine_threshold * min(len(title_words), len(other_words)):
+                continue
             ev_vec = embed_text(f"{cand['title']} {cand['summary']}", dim=self.index.dim)
-            sim = max(float(hit.get("cosine") or 0.0), cosine_similarity(doc_vec, ev_vec))
+            sim = cosine_similarity(doc_vec, ev_vec)
             if sim >= self.cosine_threshold and sim > best_sim:
                 best_sim = sim
                 best_event_id = str(hit["event_id"])

@@ -1,12 +1,126 @@
 {
-  "task": "mangroo v2 rebuild",
-  "updated": "2026-12-18",
-  "artifact": "mangroo/index.html",
-  "engine": "recompute() -> evalStep(step) + dayModel(); all KPIs, ranks, table scores, canvas targets, source cards, X-Ray reading stats and 7-day curves derive from state S",
-  "removed": ["schedule/gates section", "long quality-and-limits list", "English meta badges"],
-  "footer_only": ["example-data note", "naver api exclusion", "unmeasured metrics", "design assumptions"],
-  "verified": ["quality_bar_eval audit 0 findings", "headless DOM: lens/slider/step/axis/source-off/xray-mask/feedback+undo/day-slider all change displayed numbers", "canvas targets move on step/axis change", "cross-family copy audit (gemini-4-hydrogen) fixes applied"],
-  "unverified": ["real-browser 60fps feel", "mobile device", "keyboard-only walkthrough", "file:// clipboard n/a"],
-  "backup": ".forge/index.v1-uncommitted.html",
-  "push": "not executed"
+  "version": 1,
+  "mode": "eval",
+  "goal": "기사 원문과 주장 분석 화면 검증",
+  "created": "2026-12-28T03:57:43+00:00",
+  "budget": "mid",
+  "passes": [
+    {
+      "id": "contract",
+      "requires": [
+        "목표",
+        "판정 기준"
+      ],
+      "min_citations": 0,
+        "status": "done",
+        "attempts": 1
+      },
+      {
+        "id": "evidence",
+        "requires": [
+          "근거"
+        ],
+        "min_citations": 3,
+        "status": "done",
+        "attempts": 1
+      },
+      {
+        "id": "score",
+        "requires": [
+          "점수"
+        ],
+        "min_citations": 2,
+        "status": "done",
+        "attempts": 1
+      },
+      {
+        "id": "verdict",
+        "requires": [
+          "결론"
+        ],
+        "min_citations": 1,
+        "status": "done",
+        "attempts": 1
+      }
+    ],
+    "numbers": [
+      {"name": "unittest_passed", "value": 239},
+      {"name": "opendart_live_filings", "value": 50},
+      {"name": "vault_count", "value": 977},
+      {"name": "grok48_chronology_pins", "value": 7},
+      {"name": "grok48_storm_citations", "value": 4},
+      {"name": "snapshot_kb", "value": 546.2}
+    ],
+    "verified": [
+      ".venv313 unittest discover (239 OK, 1 Playwright skipped in .venv313 & 23/23 UI+Playwright OK in python3), doctor_repo.py (0 leaks), verify_mcp_e2e.py (6 tools + restart OK)",
+      "Live OpenDART 000 정상: 50 filings collected in 3.48s",
+      "Live Grok 4.8 analyze: Gemini 3.5 HTTP 200, Exa 4 external + 3 counter, live Wiki 3, chronology 7 pins, cached repeat 3.1ms",
+      "Live Grok 4.8 STORM: HTTP 200, mode=storm, model_status=ok, 23 inline cites ([1]-[4]), CAMS 4/18 (22.2%), 2603 chars persisted",
+      "assets/live_snapshot.json 546.2 KB (<600 KB), warm-paper v3 override of stale v2 noir, Naver exit UX verified in Playwright"
+    ],
+    "unverified": [
+      "KONEPS live key (KONEPS_SERVICE_KEY not configured in .env)",
+      "fastembed offline cache model (local_files_only=True; lexical/hybrid fallback active)"
+    ],
+  "mcp_restore": {},
+  "author_family": null,
+  "reviews": [],
+  "ships": [],
+  "history": [
+    {
+      "at": "2026-12-18",
+      "event": "legacy",
+      "ledger": {
+        "task": "mangroo v2 rebuild",
+        "updated": "2026-12-18",
+        "artifact": "mangroo/index.html",
+        "engine": "recompute() -> evalStep(step) + dayModel(); all KPIs, ranks, table scores, canvas targets, source cards, X-Ray reading stats and 7-day curves derive from state S",
+        "removed": [
+          "schedule/gates section",
+          "long quality-and-limits list",
+          "English meta badges"
+        ],
+        "footer_only": [
+          "example-data note",
+          "naver api exclusion",
+          "unmeasured metrics",
+          "design assumptions"
+        ],
+        "verified": [
+          "quality_bar_eval audit 0 findings",
+          "headless DOM: lens/slider/step/axis/source-off/xray-mask/feedback+undo/day-slider all change displayed numbers",
+          "canvas targets move on step/axis change",
+          "cross-family copy audit (gemini-4-hydrogen) fixes applied"
+        ],
+        "unverified": [
+          "real-browser 60fps feel",
+          "mobile device",
+          "keyboard-only walkthrough",
+          "file:// clipboard n/a"
+        ],
+        "backup": ".forge/index.v1-uncommitted.html",
+        "push": "not executed"
+      }
+    },
+    {
+      "at": "2026-12-28T03:57:43+00:00",
+      "event": "init",
+      "mode": "eval"
+    },
+    {
+      "at": "2026-12-28T07:04:50+00:00",
+      "event": "numeric_triage_freeze",
+      "checks": {
+        "passed_tests": 246,
+        "skipped_tests": 1,
+        "snapshot_bytes": 545864,
+        "cross_family_review": "pass",
+        "live_article_tier": "T3",
+        "live_article_cards": 1,
+        "live_article_model_status": "http_503",
+        "live_article_fallback_rendered": true
+      }
+    }
+  ],
+  "updated": "2026-12-28T07:04:50+00:00"
 }

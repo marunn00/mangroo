@@ -16,15 +16,15 @@
 }
 .ed-columns {
   display:grid;
-  grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:var(--md);
 }
-.ed-columns > div { background:var(--sheet); border:1px solid var(--rule); border-radius:var(--xs) }
+.ed-columns > div { background:var(--sheet); border-top:1px solid var(--ink); animation:appear var(--page-enter) }
 .ed-columns > div:only-child { grid-column:1/-1 }
 .ed-columns a { color:var(--blue); font-weight:600 }
 .ed-columns .ed-title { color:var(--ink); font-size:var(--lead); line-height:1.5; letter-spacing:-.025em }
 .ed-verdict { display:flex; align-items:center; gap:var(--sm); margin-block:var(--md) var(--sm) }
-.ed-verdict strong { background:var(--tint); color:var(--rust); padding:var(--s) var(--sm); border-radius:var(--xxl); font-size:var(--tiny) }
+.ed-verdict strong { background:var(--tint); color:var(--ink); padding:var(--s) var(--sm); border-radius:var(--xxl); font-size:var(--tiny); flex:none }
 .ed-columns>div+div .ed-verdict strong { color:var(--blue); background:color-mix(in srgb,var(--blue) 7%,var(--sheet)) }
 .evidence-desk label { font-weight:650; white-space:nowrap }
 .evidence-desk select {

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { animate, useReducedMotion } from 'motion/react'
-import { matchesSource, type Analysis, type Article, type Citation, type Photo, type Source } from '../api'
+import { compactWon, matchesSource, type Analysis, type Article, type Citation, type Photo } from '../api'
 import { SummaryTabs } from './CitationReader'
+import { ObservatoryLayersPlate } from './SketchPlates'
 
 const tiers:Record<string,string> = { T1:'공식', T2:'기관', T3:'보도', T4:'참고' }
 const moods:Record<string,string> = { growth:'성장', alert:'경고', tech:'기술', policy:'정책' }
@@ -51,8 +52,8 @@ function numberSource(data:Analysis, value:string) {
   }
 }
 
-function monochrome(image:HTMLImageElement) {
-  if (new URL(image.currentSrc || image.src).origin!==location.origin) return false
+function plainThumbnail(image:HTMLImageElement) {
+  if (image.naturalWidth<2 || image.naturalHeight<2) return true
   const canvas = document.createElement('canvas')
   canvas.width = 16
   canvas.height = 10
@@ -67,28 +68,22 @@ function monochrome(image:HTMLImageElement) {
     throw error
   }
   let grayscale = true
-  let solid = true
   for (let i=0; i<pixels.length; i+=4) {
     if (pixels[i]!==pixels[i+1] || pixels[i]!==pixels[i+2]) grayscale = false
-    if (pixels[i]!==pixels[0] || pixels[i+1]!==pixels[1] || pixels[i+2]!==pixels[2]) solid = false
-    if (!grayscale && !solid) return false
+    if (!grayscale && (pixels[i]!==pixels[0] || pixels[i+1]!==pixels[1] || pixels[i+2]!==pixels[2])) return false
   }
   return true
 }
 
-function OutletThumb({row,src}:{row:Source; src:string}) {
+export function OutletThumb({name,src,className}:{name:string;src:string;className?:string}) {
   const [failed,setFailed] = useState(false)
-  const url = URL.canParse(src) ? new URL(src) : null
+  const url = src && URL.canParse(src,location.origin) ? new URL(src,location.origin) : null
   const blocked = /(^|\.)kpmg\.com\.?$/i
-  const show = !failed && url && /^https?:$/.test(url.protocol) && !blocked.test(row.domain) && !blocked.test(url.hostname)
-  const name = row.sitename || row.domain.replace(/^www\./,'')
-  return <a href={row.url} target="_blank" rel="noreferrer">
-    {show
-      ? <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async"
-          onError={() => setFailed(true)} onLoad={event => setFailed(monochrome(event.currentTarget))}/>
-      : <strong className="outlet-monogram" aria-hidden="true">{name.slice(0,2).toUpperCase()}</strong>}
-    <span>{row.domain}</span>
-  </a>
+  const show = !failed && url && /^https?:$/.test(url.protocol) && !blocked.test(url.hostname) && !blocked.test(name)
+  return show
+    ? <img className={className} src={src} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async"
+        onError={() => setFailed(true)} onLoad={event => setFailed(plainThumbnail(event.currentTarget))}/>
+    : <strong className={`outlet-monogram ${className || ''}`} aria-hidden="true">{name.replace(/^www\./,'').slice(0,2).toUpperCase()}</strong>
 }
 
 function articlePhotos(article:Article) {
@@ -124,31 +119,39 @@ export default function VisualHero({data}:{data:Analysis}) {
     ...candidates.filter(row=>!row.image && !row.thumbnail && !row.favicon && row.kind==='cross')].slice(0,8)
   const kind = data.claims.some(claim => claim.category==='forecast') ? '전망' : data.claims.some(claim => claim.category==='benchmark') ? '성능' : '수치'
   const heroes = (story?.hero_numbers || []).slice(0,3)
-  return <header id="article" className="hero" data-hero data-mood={story?.accent_mood || 'growth'}>
+  return <header id="article" className="hero mist-arrive" data-hero data-mood={story?.accent_mood || 'growth'}>
     <div>
       <div className="badges">
         <span>{article.tier} {tiers[article.tier] || ''}</span>
         <span>{moods[story?.accent_mood || ''] || story?.accent_mood || kind}</span>
       </div>
-      <small>{article.sitename || article.domain} {article.published_at?.slice(0,10)}</small>
-      <h1>{story?.one_line_meaning || article.title}</h1>
-      <p className="deck">{article.title}</p>
-      <dl className="numbers">
+      <small>{article.sitename || article.domain} {article.published_at?.slice(0,10)} {article.url && <a href={article.url} target="_blank" rel="noreferrer">원문 ↗</a>}</small>
+      <h1>{compactWon(story?.one_line_meaning || article.title)}</h1>
+      {story?.one_line_meaning && story.one_line_meaning!==article.title && <p className="deck">{article.title}</p>}
+      {!!heroes.length && <dl className="numbers">
         {heroes.map(item => {
           const ref = numberSource(data,item.value)
           return <div key={item.value+item.label}>
             <dt>{item.label}{ref && <sup> <a href={ref.url} target="_blank" rel="noreferrer" title={ref.quote} aria-label={`기사 원문: ${ref.quote}`}>[{ref.source_index}]</a></sup>}</dt>
-            <NumberTicker value={item.value}/>
+            <NumberTicker value={compactWon(item.value)}/>
           </div>
         })}
-      </dl>
+      </dl>}
       <SummaryTabs data={data}/>
     </div>
     <div>
-      <Frame key={heroUrl} photo={photos[0]} href={article.url}/>
+      {photos.length > 0 ? <Frame key={heroUrl} photo={photos[0]} href={article.url}/> : (
+        <figure className="plate-frame mist-arrive">
+          <ObservatoryLayersPlate/>
+          <figcaption>Fig. 04 — 원문·공시 해부 도면</figcaption>
+        </figure>
+      )}
       {!!thumbs.length && <div className="thumbs" aria-label="출처 썸네일">{thumbs.map(row => {
-        const src = row.image || row.thumbnail || row.favicon || ''
-        return <OutletThumb key={row.url+src} row={row} src={src}/>
+        const src = row.image || row.thumbnail || ''
+        const name = row.sitename || row.domain
+        return <a key={row.url+src} href={row.url} target="_blank" rel="noreferrer" title={row.title}>
+          <OutletThumb name={name} src={src}/><span>{name}</span>
+        </a>
       })}</div>}
     </div>
   </header>

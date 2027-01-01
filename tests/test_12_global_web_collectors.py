@@ -17,7 +17,6 @@ from mangroo.collectors.frontier_feeds import (  # noqa: E402
     collect_guardian,
     collect_hn_algolia,
     collect_kagi_small_web,
-    collect_openalex,
 )
 from mangroo.collectors.gdelt import build_gdelt_url, collect_gdelt  # noqa: E402
 from mangroo.collectors.html_diff import diff_page, watch_pages  # noqa: E402
@@ -227,7 +226,6 @@ class TestGlobalWebCollectors(unittest.TestCase):
             frontier = [
                 collect_geeknews(offline=True, fetcher=_boom),
                 collect_guardian(offline=True, fetcher=_boom),
-                collect_openalex(offline=True, fetcher=_boom),
                 collect_hn_algolia(offline=True, fetcher=_boom),
                 collect_kagi_small_web(offline=True, fetcher=_boom),
             ]

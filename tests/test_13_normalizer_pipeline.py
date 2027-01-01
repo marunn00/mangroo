@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 import sys
 import tempfile
@@ -164,20 +165,18 @@ class TestPipelineCollect(unittest.TestCase):
                 try:
                     for _ in range(fail_times):
                         health.record_result(
-                            "gdelt_doc",
+                            "guardian_world",
                             ok=False,
                             latency_ms=5,
                             valid_yield=0,
                             now=_NOW,
                         )
-                    self.assertFalse(health.is_available("gdelt_doc", now_iso=_NOW, cadence_sec=3600))
+                    self.assertFalse(health.is_available("guardian_world", now_iso=_NOW, cadence_sec=3600))
                 finally:
                     health.close()
-            fake = types.ModuleType("mangroo.collectors.gdelt")
-            fake.collect_gdelt = collect_gdelt
-            previous = sys.modules.get("mangroo.collectors.gdelt")
-            sys.modules["mangroo.collectors.gdelt"] = fake
-            try:
+            from unittest.mock import patch
+
+            with patch("mangroo.collectors.frontier_feeds.collect_guardian", collect_gdelt):
                 collect_sources(
                     offline=True,
                     fixtures_dir=APP_ROOT / "fixtures",
@@ -186,11 +185,6 @@ class TestPipelineCollect(unittest.TestCase):
                     clock=lambda: _NOW,
                     extended=True,
                 )
-            finally:
-                if previous is None:
-                    sys.modules.pop("mangroo.collectors.gdelt", None)
-                else:
-                    sys.modules["mangroo.collectors.gdelt"] = previous
 
 
 class TestChunkIndex(unittest.TestCase):
@@ -210,6 +204,15 @@ class TestChunkIndex(unittest.TestCase):
                 conn = sqlite3.connect(chunk_path)
                 try:
                     count = conn.execute("SELECT COUNT(*) FROM parent_chunks").fetchone()[0]
+                    for table, key in (("parent_chunks", "parent_id"), ("sentence_chunks", "sentence_id")):
+                        rows = conn.execute(f"""SELECT {key}, json_extract(provenance_json,'$.facets.domain')
+                                                 FROM {table}""").fetchall()
+                        self.assertTrue(rows)
+                        for chunk_id, domains in rows:
+                            codes = {r[0] for r in conn.execute(
+                                "SELECT code FROM chunk_facets WHERE chunk_id=? AND facet_type='domain'", (chunk_id,))}
+                            self.assertTrue(codes)
+                            self.assertEqual(codes, set(json.loads(domains)))
                 finally:
                     conn.close()
                 self.assertGreater(count, 0)
@@ -283,7 +286,6 @@ class TestOptionalAdapters(unittest.TestCase):
             ("gdelt", self._gdelt),
             ("guardian", self._guardian),
             ("geeknews", self._feed("geeknews")),
-            ("openalex", self._feed("openalex")),
             ("hn_algolia", self._feed("hn_algolia")),
             ("kagi_small_web", self._feed("kagi_small_web")),
             ("html_diff", self._html),

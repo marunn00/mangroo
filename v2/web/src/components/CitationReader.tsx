@@ -1,7 +1,7 @@
 import * as Hover from '@radix-ui/react-hover-card'
 import * as Tabs from '@radix-ui/react-tabs'
 import { ArrowUpRight, Download } from 'lucide-react'
-import { matchesSource, type Analysis, type Source } from '../api'
+import { compactWon, matchesSource, type Analysis, type Source } from '../api'
 export { matchesSource }
 
 export const citationLabel = {original:'기사 원문',comparison:'비교 보도 · 독립 검증 아님',filing:'공시 수치 일치'}
@@ -17,12 +17,11 @@ export function articleMarkdown(d:Analysis) {
     return [`### 주장 ${index+1} · ${verified?c.verdict:'불확실'}`,`${c.text}${original?' [1]':' · 원문 인용 미확인'}`,...quotes,
       ...(original && (verified || !c.evidence_indices.length) ? [c.nuance.join(' ')] : [])].join('\n\n')
   })
-  const brief = d.decision?.action_deck.one_paragraph_brief
   const audit = d.viz?.source_audit
   const board = audit ? ['## 출처 점검',
     `검토 자료 ${audit.kpi.total}건, 중복·전재로 제외한 자료 ${audit.kpi.deduped}건, 남은 자료 ${audit.rows.length}건. 비교 보도는 독립 검증이 아닙니다.`,
     ...audit.rows.map((row,i)=>`- [${i+1}] ${row.status} / ${row.tier} / ${row.media} / ${row.date}`)] : []
-  return [...sections,...(brief?['## 브리프',brief]:[]),'## 주장 검토',...claims,...board,'## 연표',
+  return [...sections,'## 주장 검토',...claims,...board,'## 연표',
     ...d.timeline.map(e=>`${e.date} ${e.title} ${e.url}`)].join('\n\n')
 }
 
@@ -45,7 +44,7 @@ export function Cite({s,label,entity=false}:{s:Source; label:string; entity?:boo
       <Hover.Content className="preview" collisionPadding={12} sideOffset={8}>
         <small>{s.domain}　{s.tier}　{s.published_at?.slice(0,10)}</small>
         <h3>{s.title}</h3>
-        <p>{s.text.slice(0,230)}</p>
+        {s.kind!=='dart' && s.kind!=='wiki' && <p>{s.text.slice(0,230)}</p>}
         {s.url && <a href={s.url} target="_blank" rel="noreferrer">원문 열기 ↗</a>}
       </Hover.Content>
     </Hover.Portal>
@@ -55,7 +54,7 @@ export function Cite({s,label,entity=false}:{s:Source; label:string; entity?:boo
 export function Inline({text,data}:{text:string;data:Analysis}) {
   const terms = data.wiki_cards.map(w=>w.term.replace(/ \(.+$/, '').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).filter(Boolean)
   const pattern = new RegExp(`(\\[\\d+\\]${terms.length?'|'+terms.join('|'):''})`,'g')
-  return text.split(pattern).map((part,i)=>{
+  return compactWon(text).split(pattern).map((part,i)=>{
     if (i%2===0) return part
     const n = Number(part.slice(1,-1))
     const row = n?data.sources[n-1]:data.sources.find(r=>r.kind==='wiki' && r.title.startsWith(part))
@@ -63,7 +62,7 @@ export function Inline({text,data}:{text:string;data:Analysis}) {
   })
 }
 
-const modes = [['easy','쉽게'],['five_w','5W'],['with_counter','반론']] as const
+const modes = [['easy','핵심 요약'],['five_w','사실관계'],['with_counter','반론']] as const
 const tiers:Record<string,string> = { T1:'공식', T2:'기관', T3:'보도', T4:'비공식' }
 
 export function ArticleHeader({data:d}:{data:Analysis}) {

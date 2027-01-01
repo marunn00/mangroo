@@ -24,7 +24,8 @@ class TestAisPersistencePack(unittest.TestCase):
         )
         snap = json.loads(proc.stdout)
         self.assertEqual(snap["project"], "mangroo")
-        self.assertEqual(snap["registry"]["enabled"], 11)
+        registry = json.loads((APP_ROOT / "sources/registry.json").read_text(encoding="utf-8"))
+        self.assertEqual(snap["registry"]["enabled"], sum(row["enabled"] for row in registry["sources"]))
         self.assertIn("naver_search", snap["registry"]["banned"])
         self.assertGreaterEqual(len(snap["api_routes"]), 10)
         self.assertEqual(len(snap["schema"]["extract_fields"]), 12)
@@ -49,6 +50,34 @@ class TestAisPersistencePack(unittest.TestCase):
             self.assertIn("Anti-Handroll Law", text)
             self.assertIn("프론티어 오픈소스·상용 서비스 즉시 부착 청사진", text)
             self.assertNotIn("/" + "Users/", text)
+
+    def test_playground_kit_exports_four_complete_zero_leak_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "playground"
+            subprocess.run(
+                [sys.executable, str(SCRIPT), "--skip-eval", "--playground", "--playground-dir", str(out_dir)],
+                cwd=str(APP_ROOT),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            expected = (
+                "01_SYSTEM_INSTRUCTIONS.txt",
+                "02_MANGROO_COMPLETE_CONTEXT_BUNDLE.md",
+                "03_FIRST_TURN_PROMPT.txt",
+                "README_HOW_TO_IMPORT.md",
+            )
+            for name in expected:
+                path = out_dir / name
+                self.assertTrue(path.is_file(), f"missing {name}")
+                body = path.read_text(encoding="utf-8")
+                self.assertNotIn("/" + "Users/", body)
+            bundle = (out_dir / "02_MANGROO_COMPLETE_CONTEXT_BUNDLE.md").read_text(encoding="utf-8")
+            for marker in ("§1.", "§2.", "§3.", "§4.", "§5.", "§6.", "§7.", "§8.", "§9."):
+                self.assertIn(marker, bundle)
+            self.assertIn("contracts/briefing_v2.schema.json", bundle)
+            self.assertIn("src/mangroo/api/server.py", bundle)
+            self.assertIn("sources/registry.json", bundle)
 
     def test_master_ssot_exists_and_has_no_personal_paths(self):
         ssot = APP_ROOT / "docs" / "MANGROO_MASTER_SSOT.md"

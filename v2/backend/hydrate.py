@@ -76,8 +76,11 @@ def _system_roots():
 
 
 def _get(url, end):
+    from .research import mirror
     for _ in range(6):
         p = validate(url)
+        if mirror(url):
+            raise Rejected("mirror", "원 언론사의 주소를 입력해 주세요.")
         host = p.hostname.encode("idna").decode().rstrip(".")
         tls = p.scheme == "https"
         port = p.port or (443 if tls else 80)
@@ -105,6 +108,9 @@ def _get(url, end):
                     raise Rejected("paste_guide", "원문 접근이 제한되어 있습니다. 읽을 수 있는 본문을 붙여 넣어 주세요.")
                 if r.status >= 400:
                     raise OSError()
+                if p.path.lower().endswith(".hwpx"):
+                    from .unified_bridge import MAX_HWPX_BYTES
+                    return url, r.read(MAX_HWPX_BYTES + 1)
                 return url, r.read(3_000_000)
     raise Rejected()
 
@@ -118,6 +124,9 @@ def _extract(url, end):
     title = date = text = ""
     try:
         url, raw = _get(url, end - 2)
+        if urlsplit(url).path.lower().endswith(".hwpx"):
+            from .unified_bridge import hwpx
+            return hwpx(url, raw)
         from .media import extract as read_media
         pack = read_media(raw, url)
         title, date, text = pack["title"], pack["date"], pack["text"]
@@ -130,7 +139,8 @@ def _extract(url, end):
     except Rejected:
         raise
     except (OSError, urllib3.exceptions.HTTPError, ValueError, TypeError):
-        pass
+        if urlsplit(url).path.lower().endswith(".hwpx"):
+            raise Rejected("hwpx", "문서를 읽을 수 없습니다.") from None
     _, raw = _get("https://r.jina.ai/" + url, end)
     header, _, body = raw.decode(errors="replace").partition("Markdown Content:")
     title = title or header.split("\n")[0].removeprefix("Title: ").strip()

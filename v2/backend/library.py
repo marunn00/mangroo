@@ -62,7 +62,11 @@ def read(key: str, sample: bool = False):
         data = resolve(conn, key, sample)
     if not data:
         raise HTTPException(404, "저장된 분석을 찾지 못했습니다.")
-    return upgrade_snapshot(data)
+    from .unified_bridge import attach
+    try:
+        return attach(upgrade_snapshot(data))
+    except (KeyError, ValueError, TypeError, IndexError):
+        raise HTTPException(409, "저장된 인용과 원문이 일치하지 않습니다.") from None
 
 
 @router.get("")
@@ -197,10 +201,31 @@ async def press_updates():
             logging.getLogger(__name__).warning("공개 뉴스를 갱신하지 못했습니다.")
 
 
+async def journal_updates():
+    import sys
+    from pathlib import Path
+    while True:
+        # RSS refreshes twice an hour; the historical index needs one pass per day.
+        await asyncio.sleep(24 * 3600)
+        process = await asyncio.create_subprocess_exec(sys.executable, "-B", "-m", "backend.journal_index",
+                                                       cwd=Path(__file__).resolve().parents[1])
+        try:
+            # Bound provider stalls independently from request handling and service shutdown.
+            async with asyncio.timeout(15 * 60):
+                if await process.wait():
+                    logging.warning("장기 자료 색인 갱신 실패")
+        except TimeoutError:
+            logging.warning("장기 자료 수집 시간 초과")
+        finally:
+            if process.returncode is None:
+                process.kill()
+                await process.wait()
+
+
 @asynccontextmanager
 async def lifespan(app):
     initialize()
-    tasks = [asyncio.create_task(morning()), asyncio.create_task(press_updates())]
+    tasks = [asyncio.create_task(morning()), asyncio.create_task(press_updates()), asyncio.create_task(journal_updates())]
     try:
         yield
     finally:

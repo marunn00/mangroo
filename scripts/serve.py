@@ -14,7 +14,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from mangroo.api.server import MangrooService, create_stdlib_server  # noqa: E402
-from mangroo.config import DEFAULT_DB_PATH  # noqa: E402
+from mangroo.config import DEFAULT_DB_PATH, load_live_keys  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -24,6 +24,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--db", default=str(DEFAULT_DB_PATH))
     args = ap.parse_args(argv)
 
+    if args.host in ("127.0.0.1", "localhost", "::1"):
+        load_live_keys()
     service = MangrooService(db_path=Path(args.db))
     try:
         if service.health()["event_count"] == 0:

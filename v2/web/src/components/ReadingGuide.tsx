@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { annualFigures, counterEvidence, samples, type Analysis } from '../api'
+import { counterEvidence, samples, type Analysis } from '../api'
 import { Cite } from './CitationReader'
-import { AnnualResults } from './AdaptiveArtifactCanvas'
+import { AnnualResults, chartViews } from './AdaptiveArtifactCanvas'
+import { financialCompanies } from './FocusEdition'
 import type { Saved } from './Library'
 import EvidenceDesk from './EvidenceDesk'
 import FollowupThread from './FollowupThread'
@@ -16,13 +17,13 @@ const anchors:Record<string,Lens> = {
 export function ReadingGuide({data,charts,reading,filter}:{data:Analysis;charts:ReactNode;reading:ReactNode;filter?:number[]}) {
   const [hash,setHash] = useState(()=>location.hash)
   const [preference,setPreference] = useState(()=>lenses.find(l=>l===localStorage.getItem('reading-lens')) || lenses[0])
-  const questions = data.decision?.action_deck.sharp_questions ?? []
-  const rows = data.story?.adaptive_data.rows || []
+  const {beats,extra} = chartViews(data)
+  const rows = data.story?.adaptive_data.rows.filter(row=>row.before && row.after) || []
   const other = counterEvidence(data,filter)
-  const companies = annualFigures(data)
+  const companies = financialCompanies(data)
   const available = {
     근거:data.claims.length>0, 숫자:rows.length>0 || companies.length>0, 반론:other.length>0,
-    도표:!!charts && !!data.story?.story_beats.length, '함께 읽기':!!reading,
+    도표:!!charts && !!(beats.length || extra.length), '함께 읽기':!!reading,
   }
   const visible = lenses.filter(l=>available[l])
   const requested = anchors[hash] || preference
@@ -59,11 +60,12 @@ export function ReadingGuide({data,charts,reading,filter}:{data:Analysis;charts:
       </>}
       {lens==='반론' && <>
         <h3>반대 근거로 검토할 자료</h3>
-        {other.map(a=><p key={a.url}><a href={a.url} target="_blank" rel="noreferrer">{a.title} ↗</a></p>)}
+        {other.map(a=><article key={a.url}><a href={a.url} target="_blank" rel="noreferrer">{a.title} ↗</a>
+          {a.lines?.length ? a.lines.map(line=><p key={line}>{line}</p>) : a.why && <p>{a.why}</p>}
+        </article>)}
       </>}
       {lens==='도표' && charts}
       {lens==='함께 읽기' && reading}
-      {lens!=='도표' && lens!=='함께 읽기' && questions.length>0 && <p className="guide-question">확인할 질문　{questions[lenses.indexOf(lens)] || questions[0]}</p>}
     </div>
   </section>
 }

@@ -1,9 +1,8 @@
 :root {
-  --pj-accent:#ac341c;
+  --pj-accent:var(--signal);
   --pj-line:2.25rem;
   --pj-indent:clamp(var(--md),3vw,var(--wide));
 }
-[data-theme=dark] { --pj-accent:#ff9276 }
 .pj {
   width:min(1060px,100% - var(--gutter) * 2);
   margin:var(--xxl) auto var(--wide);
@@ -14,7 +13,8 @@
 .pj-due strong, .pj-line span, .pj h2 span { color:var(--pj-accent) }
 .pj :focus-visible { outline-color:var(--pj-accent)!important }
 .pj :is(button,summary) { min-height:var(--space) }
-.pj :disabled { opacity:.5 }
+.pj :disabled { opacity:1; color:var(--sub); cursor:not-allowed }
+.pj button.pj-primary:disabled { background:var(--sub); color:var(--sheet) }
 .pj-head, .pj-actions, .pj-delete, .pj-line, .pj-links, .pj-search, .pj-actions label {
   display:flex;
   align-items:center;
@@ -28,9 +28,10 @@
 }
 .pj h1 { font-size:clamp(1.75rem,4vw,2.75rem); margin-right:auto }
 .pj button.pj-primary {
-  background:var(--ink);
+  background:var(--action);
+  border-radius:var(--button-edge);
   padding:0 var(--md);
-  color:var(--sheet);
+  color:var(--action-text);
   font-weight:600;
 }
 .pj button.pj-primary:hover:not(:disabled) { background:var(--pj-accent); color:var(--sheet) }
@@ -41,7 +42,10 @@
   align-items:start;
   padding-top:var(--xl);
 }
+.pj-plate { margin-bottom:var(--md); padding:var(--md) }
+.pj-plate .sketch-plate { max-width:190px }
 .pj-page {
+  animation:appear var(--page-enter);
   background:var(--sheet);
   padding:var(--xxl) var(--pj-indent);
   border-bottom:1px solid var(--rule);

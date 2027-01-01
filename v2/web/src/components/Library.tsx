@@ -11,48 +11,118 @@ type Library = {folders:Folder[]; archive:{channel:string; count:number; start:s
 type Desk = ReturnType<typeof useLibrary>
 const labels:Record<string,string> = {cross:'비교 기사',dart:'전자공시',hn:'해커뉴스'}
 const refreshTimeout = 30000
+const settleFallback = 120
+
+function settleMs() {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--settle').trim()
+  const value = Number.parseFloat(raw)
+  if (!Number.isFinite(value)) return settleFallback
+  return raw.endsWith('ms') ? value : value * 1000
+}
+
+function membership(body:unknown) {
+  if (!body || typeof body !== 'object') return
+  const row = body as {article_id?:unknown; sample?:unknown; saved?:unknown}
+  if (typeof row.article_id !== 'string' || typeof row.saved !== 'boolean') return
+  return {article_id:row.article_id, sample:!!row.sample, saved:row.saved}
+}
+
+function paintSave(base:Library, path:string, body:unknown, article?:Saved) {
+  const folderId = Number(/^(\d+)\/save$/.exec(path)?.[1])
+  const spec = membership(body)
+  if (!folderId || !spec) return
+  return {...base, folders:base.folders.map(folder => {
+    if (folder.id !== folderId) return folder
+    if (spec.saved) {
+      if (folder.articles.some(row => row.id === spec.article_id)) return folder
+      const known = base.folders.flatMap(item => item.articles).find(row => row.id === spec.article_id)
+      const row = article?.id === spec.article_id ? article : known
+      if (!row) return folder
+      return {...folder, articles:[{id:row.id, sample:spec.sample, title:row.title, published_at:row.published_at}, ...folder.articles]}
+    }
+    return {...folder,
+      articles:folder.articles.filter(row => row.id !== spec.article_id),
+      news:folder.news.filter(item => item.article_id !== spec.article_id)}
+  })}
+}
 
 export function useLibrary() {
   const [library,setLibrary] = useState<Library>()
   const [busy,setBusy] = useState('')
   const [error,setError] = useState('')
-  const current = useRef<AbortController|null>(null)
-  const load = useCallback(async () => {
-    current.current?.abort()
-    const controller = new AbortController()
-    current.current = controller
-    try {
-      const response = await fetch('/api/v2/library',{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(TIMEOUT.network)])})
-      if (!response.ok) throw Error()
-      const value:Library = await response.json()
-      if (!controller.signal.aborted) { setLibrary(value); setError('') }
-    } catch {
-      if (!controller.signal.aborted) setError('폴더를 열지 못했습니다. 첫 면에서 저장된 예시를 읽을 수 있습니다.')
-    }
+  const [pending,setPending] = useState('')
+  const mirror = useRef<Library | undefined>(undefined)
+  const live = useRef(true)
+  const io = useRef({lock:false, epoch:0, read:null as AbortController | null})
+  const commit = useCallback((value:Library) => {
+    if (!live.current) return
+    mirror.current = value
+    setLibrary(value)
   },[])
+  const readLibrary = useCallback(async (epoch:number) => {
+    io.current.read?.abort()
+    const controller = new AbortController()
+    io.current.read = controller
+    const response = await fetch('/api/v2/library',{cache:'no-store',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(TIMEOUT.network)])})
+    if (!response.ok) throw Error()
+    const value:Library = await response.json()
+    if (!live.current || controller.signal.aborted || epoch !== io.current.epoch) return
+    commit(value)
+    setError('')
+    return value
+  },[commit])
+  const load = useCallback(async () => {
+    if (io.current.lock) return
+    const epoch = ++io.current.epoch
+    try { await readLibrary(epoch) }
+    catch {
+      if (live.current && epoch === io.current.epoch && !io.current.read?.signal.aborted)
+        setError('폴더를 열지 못했습니다. 첫 면에서 저장된 예시를 읽을 수 있습니다.')
+    }
+  },[readLibrary])
   useEffect(() => {
+    const state = io.current
+    live.current = true
     void load()
-    return () => current.current?.abort()
+    return () => { live.current = false; state.read?.abort() }
   },[load])
 
-  async function change(path:string,body:unknown) {
-    if (busy) return
-    current.current?.abort()
+  async function change(path:string,body:unknown,article?:Saved) {
+    if (io.current.lock) return
+    io.current.lock = true
+    const epoch = ++io.current.epoch
+    io.current.read?.abort()
     setBusy(path)
     setError('')
+    const before = mirror.current
+    const spec = membership(body)
+    const folderId = /^(\d+)\/save$/.exec(path)?.[1]
+    const optimistic = before && paintSave(before, path, body, article)
+    if (optimistic) commit(optimistic)
+    const added = !!(spec?.saved && folderId && optimistic && !before?.folders.some(folder => folder.id===Number(folderId) && folder.articles.some(row => row.id===spec.article_id)))
+    if (added) setPending(`${folderId}:${spec?.article_id}`)
     try {
       const value = await post<Library>('library/'+path,body,path.endsWith('refresh') ? refreshTimeout : TIMEOUT.network)
-      setLibrary(value)
+      if (!live.current || epoch !== io.current.epoch) return
+      commit(value)
+      const folder = /^(\d+)\/save$/.test(path) ? value.folders.find(item => item.id === Number(path.split('/')[0])) : undefined
+      if (spec && folder) toast.success(`${folder.name}에서 ${spec.saved ? '이 기사를 볼 수 있습니다.' : '기사를 뺐습니다.'}`)
       return value
     } catch (reason) {
-      await load()
+      if (live.current && optimistic && before) commit(before)
+      const reload = ++io.current.epoch
+      try { await readLibrary(reload) } catch { /* 롤백을 유지하고 아래 알림으로 재시도를 연다. */ }
+      if (!live.current) return
       const message = reason instanceof Error && /[가-힣]/.test(reason.message)
         ? reason.message : '처리 결과를 확인하지 못했습니다. 폴더 상태를 다시 확인해 주세요.'
       setError(message)
       toast.error(message)
-    } finally { setBusy('') }
+    } finally {
+      io.current.lock = false
+      if (live.current) { setBusy(''); setPending('') }
+    }
   }
-  return {library, busy, error, load, change}
+  return {library, busy, error, pending, load, change}
 }
 
 export function Archive({desk}:{desk:Desk}) {
@@ -80,12 +150,22 @@ function Create({desk,done}:{desk:Desk; done?:(folder:Folder)=>void}) {
 }
 
 export function SaveArticle({desk,data,sample}:{desk:Desk;data:Analysis;sample:boolean}) {
+  const [seal,setSeal] = useState('')
+  const sealTimer = useRef(0)
   const folders = desk.library?.folders || []
   const saved = (folder:Folder) => folder.articles.some(a=>a.id===data.id)
+  const waiting = (folder:Folder) => desk.pending === `${folder.id}:${data.id}`
+  useEffect(() => () => window.clearTimeout(sealTimer.current), [])
   async function toggle(folder:Folder) {
     const add = !saved(folder)
-    if (await desk.change(`${folder.id}/save`,{article_id:data.id,sample,saved:add}))
-      toast.success(`${folder.name}에서 ${add?'이 기사를 볼 수 있습니다.':'기사를 뺐습니다.'}`)
+    const article:Saved = {id:data.id, sample, title:data.article.title, published_at:data.article.published_at}
+    const value = await desk.change(`${folder.id}/save`,{article_id:data.id,sample,saved:add}, add?article:undefined)
+    const placed = value?.folders.some(item => item.id===folder.id && item.articles.some(article => article.id===data.id))
+    if (!add || !placed) return
+    const mark = String(folder.id)
+    setSeal(mark)
+    window.clearTimeout(sealTimer.current)
+    sealTimer.current = window.setTimeout(() => setSeal(current => current===mark ? '' : current), settleMs())
   }
   async function copy() {
     const url = new URL('/',location.href)
@@ -97,11 +177,11 @@ export function SaveArticle({desk,data,sample}:{desk:Desk;data:Analysis;sample:b
   }
   return <div className="save-article">
     <details>
-      <summary><Bookmark/>{folders.some(saved)?'저장됨':'저장'}</summary>
+      <summary><Bookmark/>{folders.some(folder => saved(folder) && !waiting(folder))?'저장됨':'저장'}</summary>
       <div>
         {!desk.library ? <button onClick={desk.load}>폴더 다시 연결</button> : <>
           {folders.map(f=><button key={f.id} disabled={!!desk.busy} aria-pressed={saved(f)} onClick={()=>toggle(f)}>
-            {saved(f)?<Check/>:<Plus/>}{f.name}</button>)}
+            {saved(f)?<Check className={seal===String(f.id)?'is-settled':undefined}/>:<Plus/>}{f.name}</button>)}
           <Create desk={desk} done={folder=>{if (!saved(folder)) void toggle(folder)}}/>
           <small>새 폴더를 만들면 이 기사도 담습니다.</small>
         </>}

@@ -23,6 +23,9 @@ from mangroo.storage.vector_store import HybridChunkStore  # noqa: E402
 _PRONOUN = "그것은 1,450억원으로 늘었다."
 
 
+from chunk_fixture import source_meta
+
+
 class _NoNetwork(socket.socket):
     def connect(self, *args, **kwargs):  # type: ignore[no-untyped-def]
         raise AssertionError("network is not allowed")
@@ -46,7 +49,7 @@ class TestHybridChunking(unittest.TestCase):
         table = "| 항목 | 금액 |\n| --- | --- |\n| 설비 | 10억 |\n| 연구 | 20억 |"
         parsed = chunk_document(
             table,
-            meta={"company": "한빛", "doc_type": "공시", "date": "2026-12-20", "section": "재무", "chunk_profile": "filing_table"},
+            meta={**source_meta("table"), "company": "한빛", "doc_type": "공시", "date": "2026-12-20", "section": "재무", "chunk_profile": "filing_table"},
         )
         self.assertEqual(len(parsed["parents"]), 1)
         parent = parsed["parents"][0]
@@ -75,7 +78,7 @@ class TestHybridChunking(unittest.TestCase):
         clauses = "제1조 이 계약의 목적은 범위만 정한다.\n" + clause2 + "\n제12조의2 특례는 별도 조항이다."
         parsed = chunk_document(
             clauses,
-            meta={"company": "한빛", "doc_type": "입찰", "date": "2026-01-01", "section": "계약", "chunk_profile": "rfp_clause"},
+            meta={**source_meta("clause"), "company": "한빛", "doc_type": "입찰", "date": "2026-01-01", "section": "계약", "chunk_profile": "rfp_clause"},
         )
         self.assertEqual(len(parsed["parents"]), 3)
         self.assertTrue(all(parent["atomic"] for parent in parsed["parents"]))
@@ -93,6 +96,7 @@ class TestHybridChunking(unittest.TestCase):
 
     def test_pronoun_search_uses_header_not_sentence_alone(self) -> None:
         meta = {
+            **source_meta("doc-pronoun"),
             "company": "한빛반도체",
             "source": "dart",
             "doc_type": "공시",
@@ -124,6 +128,7 @@ class TestHybridChunking(unittest.TestCase):
     def test_two_sentences_keep_the_higher_cams_span(self) -> None:
         text = "한빛반도체 공장 투자금액이 확정됐다. 무관한 날씨 이야기만 적는다."
         meta = {
+            **source_meta("doc-cams"),
             "company": "한빛반도체",
             "doc_type": "공시",
             "date": "2026-12-20",
@@ -162,7 +167,7 @@ class TestHybridChunking(unittest.TestCase):
         text = short + "\n\n" + neighbor
         parsed = chunk_document(
             text,
-            meta={"company": "한빛", "doc_type": "뉴스", "date": "2026-12-20", "section": "단신", "chunk_profile": "wiki_summary"},
+            meta={**source_meta("wiki"), "company": "한빛", "doc_type": "뉴스", "date": "2026-12-20", "section": "단신", "chunk_profile": "wiki_summary"},
         )
         self.assertEqual(len(parsed["parents"]), 1)
         parent = parsed["parents"][0]

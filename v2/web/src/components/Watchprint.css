@@ -1,0 +1,33 @@
+.observation {
+  position:relative; aspect-ratio:8 / 7; isolation:isolate; background:var(--paper);
+  width:100%; align-self:center; user-select:none;
+}
+.observation :is(.sights,.plate) {
+  position:absolute; inset:0; width:100%; height:100%; margin:0; pointer-events:none; color:var(--ink);
+}
+.observation .plate {
+  mix-blend-mode:multiply;
+  transition:opacity var(--dissolve,380ms) var(--ease-mist), filter var(--dissolve,380ms) var(--ease-mist);
+}
+.observation[data-audit=true] .plate { opacity:.86 }
+.observation {
+  mask-image:linear-gradient(90deg,transparent,#000 9% 91%,transparent),linear-gradient(transparent,#000 7% 89%,transparent);
+  mask-composite:intersect;
+}
+.finder-cell { opacity:0; transition:opacity var(--settle) }
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .observation:hover .finder-cell { opacity:1 }
+}
+[data-theme=dark] .observation .plate { filter:invert(1); mix-blend-mode:screen; opacity:.91 }
+.signal-sun { fill:var(--signal); transition:transform var(--leaf) var(--ease-out),fill var(--tone) }
+.observation[data-audit=true] .signal-sun { transform:translate(-303px,29px) }
+.dust rect { fill:currentColor; opacity:.07 }
+.dust rect:nth-child(5n) { animation:scatter 5s steps(6) infinite alternate }
+.dust rect:nth-child(7n) { animation:scatter 4s steps(8) -2s infinite alternate-reverse }
+.dust rect:nth-child(19n) { fill:var(--signal); opacity:.72 }
+.observation[data-paused=true] rect { animation-play-state:paused }
+@keyframes scatter {
+  0% { opacity:.03; transform:translateY(0) }
+  55% { opacity:.32 }
+  100% { opacity:.1; transform:translateY(calc(-1 * var(--lg))) }
+}

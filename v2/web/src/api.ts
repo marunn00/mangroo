@@ -7,7 +7,7 @@ export const samples = [
 export type Photo = { url:string; credit:string; kind:string }
 export type ExtractedTable = { caption:string; headers:string[]; rows:string[][] }
 export type Source = {
-  author?:string; date?:string; sitename?:string; tags?:string[]; highlights?:string[]; rss_only?:boolean
+  author?:string; date?:string; sitename?:string; tags?:string[]; highlights?:string[]; highlights_only?:boolean; rss_only?:boolean
   image?:string; favicon?:string; thumbnail?:string; credit?:string
   photos?:Photo[]; tables?:ExtractedTable[]
   title: string; url: string; domain: string; tier: string; published_at: string
@@ -62,7 +62,21 @@ export type Decision = {label:string;annual_facts:string[];what_if:{assumption:s
   pre_mortem:{scenario:string;trigger_signal:string;affected_party:string}[];
   action_deck:{sharp_questions:string[];one_paragraph_brief:string;verify_checklist:string[]}}
 export type AnnualRow = {year:number;url:string;currency?:string;매출액?:number;영업이익?:number}
+export type Mode = 'article'|'claim'
+export type Argument = {point:string;quote:string;source_url:string;tier:string;start:number;end:number;source_sha256:string}
+export type Counter = Argument & {attack_type:'ATTACK'|'UNDERCUT'|'AMENDS'|'OPINION'}
+export type ClaimAudit = {
+  hidden_premises:{premise:string;omission:string}[]
+  counter_arguments:Counter[]
+  steelman_balance:{support:Argument[];counter:Counter[]}
+  refined_claim:string
+}
 export type Analysis = { alternatives?:Alternative[]; decision?:Decision; sector_comparators?:{sector:string;issuer:string}[]; financial_context?:{issuer:string;years:AnnualRow[]}[]
+  mode?:Mode; claim_audit?:ClaimAudit; saved_example?:boolean
+  cams?:{source_index?:number;quote_sha256:string}[]
+  statements?:{speaker:string;statement_quote:string;change:'CONSISTENT'|'SHIFT';source_index:number}[]
+  lens_insights?:Record<string,string>
+  financial_statements?:{corp:string;years:{year:number;url:string;revenue_trillion:number|null;op_profit_trillion:number|null;yoy_pct:number|null}[]}[]
   citation_version?:number
   vector?:{status:string;related:(Recent & {distance:number})[]}; degraded?:string
   viz?:Viz
@@ -76,12 +90,36 @@ export type Analysis = { alternatives?:Alternative[]; decision?:Decision; sector
 }
 export type Dossier = { topic:string; markdown:string; personas:string[]; sources:Source[]; mode?:'storm'|'multi_perspective_gemini'|'extractive'
   outline?:string;cached?:boolean;reason?:string;conversation_log?:{perspective:string;dlg_turns:{user_utterance:string;answer:string}[]}[] }
-export type Snapshot = { analyses:Analysis[]; storm:Dossier | Record<string,Dossier> }
-export type Recent = {id:string; title:string; input:string}
+export type Snapshot = { analyses:Analysis[]; claim_examples?:Analysis[]; storm:Dossier | Record<string,Dossier> }
+export type Recent = {id:string; title:string; input:string; mode?:Mode}
 export type Progress = Partial<Analysis> & { stage?: string; offline?:boolean; token?:string }
 export type Turn = {question:string;answer:string;mode:string}
 
 export type Reading = Pick<Source,'title'|'url'> & Partial<Source> & {why?:string;lines?:string[]}
+
+export function compactWon(text:string) {
+  return text.replace(/(?<![\d,])(?:\d{1,3}(?:,\d{3}){4,}|\d{13,})\s*(?:원|KRW)/g,amount=>
+    `${(Number(amount.replace(/,|\s|원|KRW/g,''))/1e12).toLocaleString('ko-KR',{maximumFractionDigits:2})}조 원`)
+}
+
+export async function checkedAudit(data:Analysis) {
+  const audit = data.claim_audit
+  if (!audit) return data
+  const sources = new Map(data.sources.map(s=>[s.url,s]))
+  const digest = new Map<string,string>()
+  for (const row of [...audit.steelman_balance.support,...audit.counter_arguments]) {
+    const source = sources.get(row.source_url)
+    if (!source || source.rss_only || !/^https?:\/\//.test(source.url) || !row.quote ||
+        source.tier!==row.tier || !Number.isInteger(row.start) || row.start<0 || row.end!==row.start+Array.from(row.quote).length ||
+        Array.from(source.text).slice(row.start,row.end).join('')!==row.quote) throw new RangeError('저장된 인용문과 출처가 일치하지 않습니다.')
+    if (!digest.has(source.url)) {
+      const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source.text))
+      digest.set(source.url,Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join(''))
+    }
+    if (digest.get(source.url)!==row.source_sha256) throw new RangeError('원문이 변경되어 인용을 중단했습니다.')
+  }
+  return data
+}
 
 export function selectedSource(data:Analysis, item:Reading, filter:number[]) {
   return !filter.length || filter.some(index=>data.sources[index-1]?.url===item.url)
@@ -90,6 +128,9 @@ export function selectedSource(data:Analysis, item:Reading, filter:number[]) {
 export function counterEvidence(data:Analysis, filter:number[]=[]) {
   const rows = new Map<string,Reading>()
   const other = data.counter_perspective
+  for (const source of data.sources) {
+    if (source.kind==='opposition' && source.url && source.title) rows.set(source.url,source)
+  }
   for (const row of data.alternatives ?? []) {
     if (row.role==='steelman_counter' && row.url && row.title) rows.set(row.url,row)
   }
@@ -100,11 +141,7 @@ export function counterEvidence(data:Analysis, filter:number[]=[]) {
 export function wikiCards(data:Analysis) {
   return data.wiki_cards.flatMap(card=>{
     const source = data.sources.find(row=>row.kind==='wiki' && row.url===card.url)
-    const text = source?.text.startsWith(card.summary) ? source.text : card.summary
-    const ends = [...text.matchAll(/[.!?。！？]["'”’」』)]*(?=\s|$)/g)]
-    const last = ends[2] ?? ends[1]
-    const summary = last && text.slice(0,last.index+last[0].length).trim()
-    return summary && card.term && card.url ? [{...card,summary}] : []
+    return card.term && card.url && source?.text.includes(card.summary) && /[.!?。！？]["'”’」』)]*$/.test(card.summary) ? [card] : []
   })
 }
 
@@ -180,8 +217,8 @@ export async function snapshot(signal?:AbortSignal):Promise<Snapshot> {
   return {...stored,analyses:stored.analyses.map(savedArticle)}
 }
 
-export function analyze(input:string,signal:AbortSignal,update:(progress:Progress)=>void) {
-  return stream<Analysis>('analyze',{input},signal,update)
+export function analyze(input:string,signal:AbortSignal,update:(progress:Progress)=>void,mode:Mode='article') {
+  return stream<Analysis>('analyze',{input,mode},signal,update)
 }
 
 export async function stream<T>(path:string,body:unknown, signal:AbortSignal, update:(progress:Progress)=>void) {

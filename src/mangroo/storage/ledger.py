@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import sqlite3
 import threading
 from pathlib import Path
 from typing import Any
 
+from mangroo.collectors.normalizer import classify_facets
+from mangroo.collectors.registry import load_registry, load_taxonomy
 from mangroo.config import DAILY_LLM_CALL_CAP, SQLITE_BUSY_TIMEOUT_MS
 from mangroo.models import stamp_document_extract
 from mangroo.security import sanitize_untrusted_text
@@ -29,6 +32,156 @@ def parse_utc_iso(ts: str) -> dt.datetime:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=dt.timezone.utc)
     return parsed.astimezone(dt.timezone.utc)
+
+
+_FACET_DDL = """
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version TEXT PRIMARY KEY,
+    applied_at TEXT NOT NULL,
+    checksum TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS event_facets (
+    event_id TEXT NOT NULL,
+    facet_type TEXT NOT NULL,
+    code TEXT NOT NULL,
+    weight REAL NOT NULL,
+    origin TEXT NOT NULL,
+    PRIMARY KEY (event_id, facet_type, code)
+);
+CREATE INDEX IF NOT EXISTS idx_event_facets_type_code
+    ON event_facets(facet_type, code, event_id);
+"""
+_FACET_MIGRATION = "facets-v1"
+# Reference desk. Unregistered demo rows stay inside the taxonomy instead of an empty facet.
+_UNREGISTERED_SOURCE_FACETS = {"domain": "SOC", "default_desk": "SOC.CITY", "geo": "GLOBAL"}
+
+
+def _facet_checksum() -> str:
+    return hashlib.sha256(_FACET_DDL.encode("utf-8")).hexdigest()
+
+
+def _one_code(value: Any) -> str:
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, list) and value and isinstance(value[0], str):
+        return value[0].strip()
+    return ""
+
+
+def _mapped_source_facets(mapped: Any) -> dict[str, str]:
+    if isinstance(mapped, str):
+        code = mapped.strip()
+        if "." in code:
+            return {"domain": code.split(".", 1)[0], "default_desk": code, "geo": ""}
+        return {"domain": code, "default_desk": "", "geo": ""}
+    if isinstance(mapped, dict):
+        return {
+            "domain": _one_code(mapped.get("domain")),
+            "default_desk": _one_code(mapped.get("default_desk") or mapped.get("desk")),
+            "geo": _one_code(mapped.get("geo")),
+        }
+    return {"domain": "", "default_desk": "", "geo": ""}
+
+
+# Collector names that are not registry ids. Generic "rss" is not here: meta.source_id decides which feed.
+_COLLECTOR_ALIASES = {
+    "dart": "dart_filings",
+    "opendart": "dart_filings",
+    "koneps": "koneps_bid",
+    "gdelt": "gdelt_doc",
+    "guardian": "guardian_world",
+    "wiki": "wiki_rest",
+    "wikidata": "wikidata",
+    "frontier": "geeknews",
+}
+
+
+def _registry_key(source: str, meta: dict[str, Any]) -> str:
+    source_id = meta.get("source_id")
+    if isinstance(source_id, str) and source_id.strip():
+        return source_id.strip()
+    return source
+
+
+def source_facet_strings(source: str, meta: dict[str, Any] | None = None) -> dict[str, str]:
+    """Registry fallback. meta.source_id wins over a generic source such as rss."""
+    info = meta or {}
+    explicit = info.get("source_facets")
+    if isinstance(explicit, dict) and any(explicit.get(key) for key in ("domain", "default_desk", "geo")):
+        return _mapped_source_facets(explicit)
+    taxonomy = load_taxonomy()
+    beat_map = taxonomy.get("legacy_beat_map") if isinstance(taxonomy.get("legacy_beat_map"), dict) else {}
+    alias_map = dict(_COLLECTOR_ALIASES)
+    if isinstance(taxonomy.get("source_aliases"), dict):
+        alias_map.update({str(key): str(value) for key, value in taxonomy["source_aliases"].items()})
+    wanted = _registry_key(source, info)
+    key = str(alias_map.get(wanted) or wanted)
+    for src in load_registry().get("sources") or []:
+        if not isinstance(src, dict):
+            continue
+        names = {str(src.get("id") or "")}
+        aliases = src.get("aliases") or []
+        if isinstance(aliases, list):
+            names.update(str(alias) for alias in aliases)
+        if wanted not in names and key not in names:
+            continue
+        embedded = src.get("source_facets")
+        if isinstance(embedded, dict):
+            return _mapped_source_facets(embedded)
+        beat = str(src.get("beat") or "")
+        mapped = beat_map.get(str(src.get("id") or "")) or beat_map.get(beat) or beat_map.get(wanted)
+        resolved = _mapped_source_facets(mapped)
+        if any(resolved.values()):
+            return resolved
+    mapped = beat_map.get(wanted) or beat_map.get(key)
+    resolved = _mapped_source_facets(mapped)
+    if any(resolved.values()):
+        return resolved
+    return dict(_UNREGISTERED_SOURCE_FACETS)
+
+
+def _coerce_facets(raw: Any, taxonomy: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        raw = {}
+    domains = [code for code in raw.get("domain") or [] if isinstance(code, str) and code.strip()]
+    desks = [code for code in raw.get("desk") or [] if isinstance(code, str) and code.strip()]
+    geos = [code for code in raw.get("geo") or [] if isinstance(code, str) and code.strip()]
+    domains = [code for code in domains if code in (taxonomy.get("domains") or {})]
+    desks = [code for code in desks if code in (taxonomy.get("desks") or {})]
+    geos = [code for code in geos if code in (taxonomy.get("geos") or {})]
+    domains = list(dict.fromkeys(domains))
+    desks = [code for code in dict.fromkeys(desks) if not domains or code.split(".", 1)[0] in domains][:3]
+    geos = list(dict.fromkeys(geos))
+    weights_in = raw.get("weights") if isinstance(raw.get("weights"), dict) else {}
+    weights: dict[str, float] = {}
+    for code in desks:
+        value = weights_in.get(code, 1.0 if code == desks[0] else 0.5)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            continue
+        number = float(value)
+        if number >= 0 and number < float("inf"):
+            weights[code] = number
+    if desks and not weights:
+        weights[desks[0]] = 1.0
+    if not domains:
+        fallback = _coerce_facets(
+            classify_facets("", "", dict(_UNREGISTERED_SOURCE_FACETS)),
+            taxonomy,
+        )
+        return fallback
+    return {"domain": domains, "desk": desks, "geo": geos, "weights": weights}
+
+
+def document_facets(doc: dict[str, Any]) -> dict[str, Any]:
+    """Classify one document. Accepts source, title, raw_text, and meta."""
+    if not isinstance(doc, dict):
+        raise TypeError("doc must be a dict")
+    meta = doc.get("meta") if isinstance(doc.get("meta"), dict) else {}
+    title = str(doc.get("title") or "")
+    text = str(doc.get("raw_text") or doc.get("body_text") or doc.get("text") or "")
+    source = str(doc.get("source") or meta.get("source") or "")
+    source_facets = source_facet_strings(source, meta)
+    return _coerce_facets(classify_facets(title, text, source_facets), load_taxonomy())
 
 
 class BiTemporalLedger:
@@ -190,10 +343,110 @@ class BiTemporalLedger:
                 """
             )
             self._migrate_llm_cache_key()
+            self._apply_facet_migration()
+
+    def _apply_facet_migration(self) -> None:
+        with self._conn:
+            self._conn.executescript("BEGIN IMMEDIATE;\n" + _FACET_DDL)
+            checksum = _facet_checksum()
+            row = self._conn.execute(
+                "SELECT checksum FROM schema_migrations WHERE version = ?", (_FACET_MIGRATION,)
+            ).fetchone()
+            if row is None:
+                self._backfill_document_facets_locked()
+                self._conn.execute(
+                    "INSERT INTO schema_migrations (version, applied_at, checksum) VALUES (?, ?, ?)",
+                    (_FACET_MIGRATION, utc_now_iso(), checksum),
+                )
+            elif str(row["checksum"]) != checksum:
+                raise RuntimeError("schema_migrations checksum mismatch")
 
     def journal_mode(self) -> str:
         row = self._conn.execute("PRAGMA journal_mode;").fetchone()
         return str(row[0]).lower() if row else "unknown"
+
+    def optimize_fts(self) -> None:
+        with self._lock:
+            self._conn.execute("INSERT INTO docs_fts(docs_fts) VALUES ('optimize')")
+
+    def quick_check(self) -> str:
+        with self._lock:
+            row = self._conn.execute("PRAGMA quick_check").fetchone()
+        return str(row[0]) if row else "ok"
+
+    def facet_counts(self) -> dict[str, dict[str, int]]:
+        counts = {"domain": {}, "desk": {}, "geo": {}}
+        with self._lock:
+            rows = self._conn.execute(
+                """
+                SELECT f.facet_type, f.code, COUNT(*) AS n
+                FROM event_facets AS f
+                JOIN events_current AS e ON e.event_id = f.event_id
+                WHERE e.status = 'active'
+                GROUP BY f.facet_type, f.code
+                ORDER BY f.facet_type, f.code
+                """
+            ).fetchall()
+        for row in rows:
+            kind = str(row["facet_type"])
+            if kind in counts:
+                counts[kind][str(row["code"])] = int(row["n"])
+        return counts
+
+    def backfill_document_facets(self) -> int:
+        with self._lock, self._conn:
+            self._conn.execute("BEGIN IMMEDIATE")
+            return self._backfill_document_facets_locked()
+
+    def _backfill_document_facets_locked(self) -> int:
+        count = 0
+        for table, key, body in (("canonical_docs", "doc_id", "raw_text"),
+                                 ("event_revisions", "revision_id", "body_text"),
+                                 ("events_current", "event_id", "body_text")):
+            rows = self._conn.execute(f"SELECT {key},source,title,{body},meta_json FROM {table}").fetchall()
+            for row in rows:
+                meta = json.loads(row["meta_json"])
+                meta["source_facets"] = source_facet_strings(row["source"], meta)
+                meta["facets"] = document_facets({**row, "meta": meta})
+                self._conn.execute(f"UPDATE {table} SET meta_json=? WHERE {key}=?",
+                                   (json.dumps(meta, ensure_ascii=False, sort_keys=True), row[key]))
+                if table == "events_current":
+                    self._replace_event_facets_locked(row[key], meta["facets"], meta["source_facets"])
+                    count += 1
+        return count
+
+    def _replace_event_facets_locked(
+        self,
+        event_id: str,
+        facets: dict[str, Any],
+        source_facets: dict[str, str],
+    ) -> None:
+        self._conn.execute("DELETE FROM event_facets WHERE event_id = ?", (event_id,))
+        registry_codes = {
+            "domain": source_facets.get("domain") or "",
+            "desk": source_facets.get("default_desk") or "",
+            "geo": source_facets.get("geo") or "",
+        }
+        weights = facets.get("weights") if isinstance(facets.get("weights"), dict) else {}
+        rows: list[tuple[str, str, str, float, str]] = []
+        for kind in ("domain", "desk", "geo"):
+            for code in facets.get(kind) or []:
+                if not isinstance(code, str) or not code:
+                    continue
+                if kind == "desk":
+                    weight = weights.get(code, 1.0)
+                    number = float(weight) if isinstance(weight, (int, float)) and not isinstance(weight, bool) else 1.0
+                else:
+                    number = 1.0
+                origin = "registry" if code == registry_codes[kind] else "text"
+                rows.append((event_id, kind, code, number, origin))
+        self._conn.executemany(
+            """
+            INSERT INTO event_facets (event_id, facet_type, code, weight, origin)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            rows,
+        )
 
     def ingest_document(
         self,
@@ -217,13 +470,20 @@ class BiTemporalLedger:
         is_correction = 1 if doc.get("is_correction") else 0
         valid_at = str(doc["published_at"])
         facts_json = json.dumps(doc.get("facts") or {}, ensure_ascii=False, sort_keys=True)
+        meta_in = dict(doc.get("meta") or {})
+        source_facets = source_facet_strings(source, meta_in)
+        meta_in["source_facets"] = source_facets
+        facets = document_facets(
+            {"source": source, "title": title, "raw_text": raw_text, "meta": meta_in}
+        )
+        meta_in["facets"] = facets
         stamped = stamp_document_extract(
             {
                 "source": source,
                 "title": title,
                 "summary": summary,
                 "raw_text": raw_text,
-                "meta": doc.get("meta") or {},
+                "meta": meta_in,
             }
         )
         meta_json = json.dumps(stamped["meta"], ensure_ascii=False, sort_keys=True)
@@ -288,6 +548,10 @@ class BiTemporalLedger:
                     "INSERT INTO docs_fts (doc_id, event_id, title, summary, body_text) VALUES (?, ?, ?, ?, ?)",
                     (doc_id, event_id, title, summary, raw_text),
                 )
+                current_meta = folded.get("meta") if isinstance(folded.get("meta"), dict) else {}
+                current_facets = current_meta.get("facets") if isinstance(current_meta.get("facets"), dict) else facets
+                current_source = current_meta.get("source_facets") if isinstance(current_meta.get("source_facets"), dict) else source_facets
+                self._replace_event_facets_locked(event_id, current_facets, current_source)
                 if not in_transaction:
                     self._conn.execute("COMMIT")
                 return folded
@@ -468,18 +732,27 @@ class BiTemporalLedger:
             ).fetchall()
         return [self._row_to_revision(r) for r in rows]
 
-    def list_events(self, *, status: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    def list_events(self, *, status: str | None = None, limit: int = 50, live_only: bool = False,
+                    facets: dict[str, str] | None = None) -> list[dict[str, Any]]:
+        predicates = []
+        args = []
+        if status:
+            predicates.append("status = ?")
+            args.append(status)
+        if live_only:
+            predicates.append("json_extract(meta_json,'$.collection_mode') = 'live'")
+        for axis, code in (facets or {}).items():
+            if code:
+                codes = code.split(",")
+                placeholders = ",".join("?" for _ in codes)
+                predicates.append(f"event_id IN (SELECT event_id FROM event_facets WHERE facet_type=? AND code IN ({placeholders}))")
+                args.extend((axis, *codes))
+        where = " WHERE " + " AND ".join(predicates) if predicates else ""
         with self._lock:
-            if status:
-                rows = self._conn.execute(
-                    "SELECT * FROM events_current WHERE status = ? ORDER BY valid_at DESC, event_id ASC LIMIT ?",
-                    (status, limit),
-                ).fetchall()
-            else:
-                rows = self._conn.execute(
-                    "SELECT * FROM events_current ORDER BY valid_at DESC, event_id ASC LIMIT ?",
-                    (limit,),
-                ).fetchall()
+            rows = self._conn.execute(
+                f"SELECT * FROM events_current{where} ORDER BY valid_at DESC, event_id ASC LIMIT ?",
+                (*args, limit),
+            ).fetchall()
         return [self._row_to_event(r) for r in rows]
 
     def count_primary_changes(self, since: dt.datetime) -> int:
@@ -539,10 +812,13 @@ class BiTemporalLedger:
         lens_id: str,
         action: str,
         client_seq: str,
+        restore_seq: str | None = None,
     ) -> dict[str, Any]:
         """Idempotently record user feedback and return previous_state for optimistic rollback."""
-        action_deltas = {"important": 0.15, "pin": 0.20, "mute": -0.25, "dismiss": -0.20, "revert": 0.0}
-        if action not in action_deltas:
+        action_deltas = {"important": 0.15, "pin": 0.20, "mute": -0.25, "dismiss": -0.20, "wrong": -0.20, "revert": 0.0}
+        if action == "restore" and isinstance(restore_seq, str) and restore_seq:
+            action = f"restore:{restore_seq}"
+        elif action not in action_deltas or restore_seq is not None:
             raise ValueError(f"Unsupported feedback action: {action}")
 
         with self._lock:
@@ -558,7 +834,6 @@ class BiTemporalLedger:
                         or existing["lens_id"] != lens_id
                         or existing["action"] != action
                     ):
-                        self._conn.execute("ROLLBACK")
                         raise ValueError(f"Conflicting reuse of client_seq '{client_seq}' for different feedback payload")
                     self._conn.execute("COMMIT")
                     return {
@@ -581,11 +856,20 @@ class BiTemporalLedger:
                     "last_action": str(row["last_action"]) if row else "none",
                 }
 
-                if action == "revert":
+                if restore_seq:
+                    latest = self._conn.execute(
+                        "SELECT client_seq,previous_state_json FROM feedback_log "
+                        "WHERE event_id=? AND lens_id=? ORDER BY rowid DESC LIMIT 1",
+                        (event_id, lens_id),
+                    ).fetchone()
+                    if not latest or latest["client_seq"] != restore_seq:
+                        raise ValueError("Feedback has changed since this action")
+                    new_state = json.loads(latest["previous_state_json"])
+                elif action == "revert":
                     last_log = self._conn.execute(
                         """
                         SELECT previous_state_json FROM feedback_log
-                        WHERE event_id = ? AND lens_id = ? AND action != 'revert'
+                        WHERE event_id = ? AND lens_id = ? AND action != 'revert' AND action NOT LIKE 'restore:%'
                         ORDER BY rowid DESC LIMIT 1
                         """,
                         (event_id, lens_id),

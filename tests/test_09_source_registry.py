@@ -35,6 +35,8 @@ _SOURCE_IDS = (
     "geeknews",
     "wiki_rest",
     "wikidata",
+    "yna_politics", "yna_economy", "yna_industry", "yna_international",
+    "aitimes_kr", "openai_news", "deepmind_blog", "huggingface_blog", "hn_algolia",
 )
 _BANNED_IDS = ("naver_search", "namuwiki_crawl")
 
@@ -50,7 +52,7 @@ class TestSourceRegistry(unittest.TestCase):
         ids = [item["id"] for item in data["sources"]]
         banned_ids = [item["id"] for item in data["banned_sources"]]
         domains = [domain for item in data["banned_sources"] for domain in item["domains"]]
-        self.assertEqual(ids, list(_SOURCE_IDS))
+        self.assertCountEqual(ids, [*_SOURCE_IDS, "bok_press_rss", "easylaw_notice_rss", "bok_research_rss"])
         self.assertEqual(banned_ids, list(_BANNED_IDS))
         self.assertTrue(set(banned_ids).isdisjoint(ids))
         self.assertTrue(all(item["timeout_sec"] == 5 for item in data["sources"]))
@@ -166,7 +168,7 @@ class TestSourceRegistry(unittest.TestCase):
         )
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn("OK", proc.stdout)
-        self.assertIn("11", proc.stdout)
+        self.assertIn("23 sources", proc.stdout)
 
     def test_memory_database_is_rejected(self) -> None:
         with self.assertRaises(ValueError):

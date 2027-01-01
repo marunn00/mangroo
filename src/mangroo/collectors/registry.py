@@ -21,7 +21,7 @@ HOURLY_CADENCE_SEC = 3600
 CADENCE_SEC = {"daily": DAILY_CADENCE_SEC, "hourly": HOURLY_CADENCE_SEC}
 
 _ADAPTER_KINDS = frozenset(
-    {"dart", "koneps", "rss", "gdelt", "guardian", "html_diff", "wiki", "frontier"}
+    {"dart", "koneps", "rss", "gdelt", "guardian", "html_diff", "wiki", "frontier", "hn_algolia"}
 )
 _ID_TO_KIND = {
     "dart_filings": "dart",
@@ -30,14 +30,37 @@ _ID_TO_KIND = {
     "koneps_award": "koneps",
     "korea_policy_briefing": "rss",
     "ministry_rss": "rss",
+    "bok_press_rss": "rss",
+    "easylaw_notice_rss": "rss",
+    "bok_research_rss": "rss",
     "gdelt_doc": "gdelt",
     "guardian_world": "guardian",
     "geeknews": "frontier",
     "wiki_rest": "wiki",
     "wikidata": "wiki",
+    "yna_politics": "rss",
+    "yna_economy": "rss",
+    "yna_industry": "rss",
+    "yna_international": "rss",
+    "aitimes_kr": "rss",
+    "openai_news": "rss",
+    "deepmind_blog": "rss",
+    "huggingface_blog": "rss",
+    "hn_algolia": "hn_algolia",
 }
 
 _DEFAULT_REGISTRY = Path(__file__).resolve().parents[3] / "sources" / "registry.json"
+_DEFAULT_TAXONOMY = Path(__file__).resolve().parents[3] / "contracts" / "taxonomy_v1.json"
+_ACADEMIC_HOSTS = (
+    "openalex.org",
+    "arxiv.org",
+    "export.arxiv.org",
+    "semanticscholar.org",
+    "api.semanticscholar.org",
+    "pubmed.ncbi.nlm.nih.gov",
+    "ncbi.nlm.nih.gov",
+)
+_FACET_KEYS = ("domain", "default_desk", "geo")
 _TIERS = frozenset({"T1", "T2", "T3", "T4"})
 _PROFILES = frozenset({"filing_table", "rfp_clause", "news_article", "wiki_summary"})
 _SOURCE_FIELDS = (
@@ -67,6 +90,16 @@ CREATE TABLE IF NOT EXISTS source_health (
     probe_open INTEGER NOT NULL DEFAULT 0
 )
 """
+
+
+def load_taxonomy(path: Path | None = None) -> dict:
+    """Load the orthogonal v1 taxonomy. Does not open a network connection."""
+    target = _DEFAULT_TAXONOMY if path is None else Path(path)
+    with target.open(encoding="utf-8") as handle:
+        data = json.load(handle)
+    if not isinstance(data, dict) or data.get("version") != "v1":
+        raise ValueError("taxonomy version must be v1")
+    return data
 
 
 def load_registry(path: Path | None = None) -> dict:
@@ -130,6 +163,27 @@ def _banned_domains(banned_sources: list) -> list[tuple[str, str]]:
     return found
 
 
+def _facet_strings(source_id: str, facets: object, taxonomy: dict) -> dict[str, str]:
+    if not isinstance(facets, dict):
+        raise ValueError(f"{source_id} source_facets must be an object")
+    found: dict[str, str] = {}
+    for key in _FACET_KEYS:
+        value = facets.get(key)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{source_id} source_facets.{key} is required")
+        found[key] = value.strip()
+    domain = found["domain"]
+    desk = found["default_desk"]
+    geo = found["geo"]
+    if domain not in taxonomy["domains"]:
+        raise ValueError(f"{source_id} domain is not in the taxonomy")
+    if desk not in taxonomy["desks"] or not desk.startswith(domain + "."):
+        raise ValueError(f"{source_id} default_desk is not in the taxonomy")
+    if geo not in taxonomy["geos"]:
+        raise ValueError(f"{source_id} geo is not in the taxonomy")
+    return found
+
+
 def validate_registry(data: dict) -> None:
     """Raise ValueError on schema, banned-domain, or SSRF problems. Offline only."""
     if not isinstance(data, dict):
@@ -140,6 +194,12 @@ def validate_registry(data: dict) -> None:
     banned = data.get("banned_sources")
     if not isinstance(sources, list) or not isinstance(banned, list):
         raise ValueError("sources and banned_sources must be arrays")
+    taxonomy = load_taxonomy()
+    legacy = taxonomy.get("legacy_beat_map")
+    modalities = taxonomy.get("modalities")
+    horizons = taxonomy.get("time_horizons")
+    if not isinstance(legacy, dict) or not isinstance(modalities, dict) or not isinstance(horizons, dict):
+        raise ValueError("taxonomy axes are incomplete")
 
     blocked = _banned_domains(banned)
     blocked_ids = {item.get("id") for item in banned if isinstance(item, dict)}
@@ -186,6 +246,76 @@ def validate_registry(data: dict) -> None:
         for domain in policy_hosts:
             if _host_matches(host, domain):
                 raise ValueError(f"forbidden provider in sources: {host}")
+        for domain in _ACADEMIC_HOSTS:
+            if _host_matches(host, domain):
+                raise ValueError(f"academic source is not allowed: {host}")
+        beat = src["beat"]
+        if beat not in legacy:
+            raise ValueError(f"{source_id} beat is not in legacy_beat_map")
+        _facet_strings(source_id, src.get("source_facets"), taxonomy)
+        modality = src.get("modality")
+        horizon = src.get("time_horizon")
+        if modality not in modalities:
+            raise ValueError(f"{source_id} modality is not in the taxonomy")
+        if horizon not in horizons:
+            raise ValueError(f"{source_id} time_horizon is not in the taxonomy")
+
+
+def source_by_id(source_id: str, data: dict | None = None) -> dict | None:
+    """Return one registry row. Pass data to avoid re-reading the file."""
+    rows = (data if data is not None else load_registry()).get("sources") or []
+    for src in rows:
+        if isinstance(src, dict) and src.get("id") == source_id:
+            return src
+    return None
+
+
+def attach_source_meta(doc: dict, source_id: str) -> dict:
+    """Copy beat, source facets, source id and tier onto one document."""
+    src = source_by_id(source_id)
+    if src is None or not isinstance(doc, dict):
+        return doc
+    meta = dict(doc.get("meta") or {})
+    facets = src.get("source_facets") if isinstance(src.get("source_facets"), dict) else {}
+    meta["beat"] = src.get("beat")
+    meta["source_id"] = src.get("id")
+    tier = src.get("authority_tier")
+    meta["authority_tier"] = tier
+    meta["tier"] = tier
+    meta["source_facets"] = {
+        "domain": str(facets.get("domain") or ""),
+        "default_desk": str(facets.get("default_desk") or ""),
+        "geo": str(facets.get("geo") or ""),
+    }
+    if isinstance(src.get("modality"), str):
+        meta["modality"] = src["modality"]
+    if isinstance(src.get("time_horizon"), str):
+        meta["time_horizon"] = src["time_horizon"]
+    doc["meta"] = meta
+    return doc
+
+
+def attach_fixture_meta(doc: dict, beat: str) -> dict:
+    """Label a local sample. The category is a legacy beat. No tier is invented."""
+    if not isinstance(doc, dict):
+        return doc
+    legacy = load_taxonomy().get("legacy_beat_map")
+    mapped = legacy.get(beat) if isinstance(legacy, dict) else None
+    if not isinstance(mapped, dict):
+        return doc
+    meta = dict(doc.get("meta") or {})
+    meta["sample"] = "fixture"
+    meta["provider"] = "fixture"
+    meta["beat"] = beat
+    meta["source_facets"] = {
+        "domain": str(mapped.get("domain") or ""),
+        "default_desk": str(mapped.get("default_desk") or ""),
+        "geo": str(mapped.get("geo") or ""),
+    }
+    for key in ("tier", "authority_tier", "source_id"):
+        meta.pop(key, None)
+    doc["meta"] = meta
+    return doc
 
 
 def adapter_kind(source: dict | str) -> str:

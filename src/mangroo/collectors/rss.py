@@ -9,16 +9,22 @@ import html
 import html.parser
 import re
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable
 
 from mangroo.collectors.base import SourceReceipt, run_with_receipt
 from mangroo.collectors.http_gate import GateResponse, decode_bytes, fetch_url
+from mangroo.collectors.normalizer import article_to_digest, finish_doc
+from mangroo.collectors.registry import attach_fixture_meta, attach_source_meta, load_registry
 from mangroo.config import DEFAULT_FIXTURES_DIR, FETCH_TIMEOUT_SEC, RSS_SUMMARY_MAX_CHARS
 from mangroo.security import sanitize_untrusted_text, validate_url
 
 # Live items shorter than this are hydrated once from the article URL.
 _HYDRATE_BELOW_CHARS = 200
+# Four article pages, three at a time: a feed must still return inside the 5s source budget.
+_HYDRATE_CAP = 4
+_HYDRATE_WORKERS = 3
 _TAG_RE = re.compile(r"<[^>]+>")
 _XML_DECL_ENC = re.compile(
     r"(<\?xml[^>]*?)\s+encoding\s*=\s*['\"][^'\"]*['\"]",
@@ -236,7 +242,7 @@ class _ArticlePick(html.parser.HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag = tag.lower()
-        if tag in ("script", "style", "noscript"):
+        if tag in ("script", "style", "noscript", "aside", "nav", "footer"):
             self._skip += 1
             return
         if self._skip:
@@ -250,7 +256,7 @@ class _ArticlePick(html.parser.HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         tag = tag.lower()
-        if tag in ("script", "style", "noscript") and self._skip:
+        if tag in ("script", "style", "noscript", "aside", "nav", "footer") and self._skip:
             self._skip -= 1
             return
         if tag == "p" and self._p is not None:
@@ -305,16 +311,30 @@ def extract_article_text(page_html: str) -> str:
     """Use trafilatura when it imports; otherwise the stdlib region picker."""
     try:
         import trafilatura
-    except Exception:
-        trafilatura = None  # type: ignore[assignment]
-    if trafilatura is not None:
-        try:
-            extracted = trafilatura.extract(page_html, include_comments=False, include_tables=False)
-        except Exception:
-            extracted = None
+
+        extracted = trafilatura.extract(
+            page_html, output_format="txt", favor_precision=True, include_comments=False,
+            deduplicate=True, include_tables=False,
+            prune_xpath="//aside | //nav | //footer | //*[contains(@class,'related-') or contains(@class,'recommend-')]",
+        )
         if extracted and extracted.strip():
             return extracted
+    except Exception:
+        pass
     return _stdlib_extract(page_html)
+
+
+def _article_allowed(link: str) -> bool:
+    if not link.startswith("https://"):
+        return False
+    folded = link.lower()
+    if "naver." in folded or "namu.wiki" in folded:
+        return False
+    try:
+        validate_url(link, resolve_dns=False)
+    except Exception:
+        return False
+    return True
 
 
 def _hydrate_summary(
@@ -323,10 +343,11 @@ def _hydrate_summary(
     *,
     fetcher: Callable[..., Any] | None,
     timeout: float,
+    fetch: Callable[..., Any] = fetch_url,
 ) -> str:
-    if len(summary) >= _HYDRATE_BELOW_CHARS or not link:
+    if len(summary) >= _HYDRATE_BELOW_CHARS or not _article_allowed(link):
         return summary
-    page = fetch_url(link, timeout=timeout, fetcher=fetcher, source_id="rss-hydrate")
+    page = fetch(link, timeout=timeout, fetcher=fetcher, source_id="rss-hydrate")
     if gate_not_modified(page):
         return summary
     err = getattr(page, "error", None)
@@ -339,8 +360,44 @@ def _hydrate_summary(
     extracted = _to_plain(extract_article_text(page_text))
     if not extracted:
         return summary
-    # Copyright allows a short index and a link, not republication.
+    # Facts are chosen from the full extract. Only the short digest is stored.
+    digest = article_to_digest(extracted, limit=RSS_SUMMARY_MAX_CHARS)["digest"]
+    if digest:
+        return digest
     return extracted[:RSS_SUMMARY_MAX_CHARS]
+
+
+def _apply_hydration(
+    docs: list[dict[str, Any]],
+    *,
+    fetcher: Callable[..., Any] | None,
+    timeout: float,
+    fetch: Callable[..., Any],
+) -> None:
+    """Pull a few short bodies in parallel. A failed page leaves the RSS summary."""
+    targets = [
+        doc for doc in docs
+        if len(str(doc.get("summary") or "")) < _HYDRATE_BELOW_CHARS and _article_allowed(str(doc.get("url") or ""))
+    ][:_HYDRATE_CAP]
+    if not targets:
+        return
+
+    def _one(doc: dict[str, Any]) -> None:
+        try:
+            summary = _hydrate_summary(
+                doc["summary"], doc["url"], fetcher=fetcher, timeout=min(timeout, 2.0), fetch=fetch,
+            )
+        except Exception:
+            return
+        doc["summary"] = summary
+        doc["raw_text"] = summary
+        finish_doc(doc)
+
+    if len(targets) == 1:
+        _one(targets[0])
+        return
+    with ThreadPoolExecutor(max_workers=min(_HYDRATE_WORKERS, len(targets))) as pool:
+        list(pool.map(_one, targets))
 
 
 def collect_rss(
@@ -350,33 +407,69 @@ def collect_rss(
     feed_urls: list[str] | None = None,
     fetcher: Callable[..., Any] | None = None,
     timeout: float = FETCH_TIMEOUT_SEC,
+    hydrate_articles: bool = True,
 ) -> SourceReceipt:
-    """Collect RSS/Atom items offline, or live through the shared HTTP gate."""
+    """Collect RSS/Atom items offline, or live through the shared HTTP gate.
+
+    Short article pages are hydrated in a small parallel batch when allowed.
+    One feed's failure does not drop the other feeds.
+    """
+    fetches = {"n": 0}
+
+    def _fetch(url: str, **kwargs: Any) -> Any:
+        fetches["n"] += 1
+        return fetch_url(url, **kwargs)
 
     def _run() -> list[dict[str, Any]] | None:
         if offline:
             path = fixture_path or (DEFAULT_FIXTURES_DIR / "rss_rehash.xml")
-            return parse_rss_xml(path.read_bytes(), feed_label=path.name)
+            # A local file is not a registered provider. policy is the legacy category of this sample.
+            docs = parse_rss_xml(path.read_bytes(), feed_label=path.name)
+            return [finish_doc(attach_fixture_meta(doc, "policy")) for doc in docs]
 
         urls = feed_urls or []
         if not urls:
             raise RuntimeError("No official RSS feed_urls configured")
         all_items: list[dict[str, Any]] = []
         every_unchanged = True
+        errors: list[str] = []
+        registered = {s["url"]: s for s in load_registry()["sources"] if s["enabled"]}
         for url in urls:
-            # The gate already retries; call it once per feed.
-            resp = fetch_url(url, timeout=timeout, fetcher=fetcher, source_id="rss")
-            if gate_not_modified(resp):
-                continue
-            every_unchanged = False
-            err = getattr(resp, "error", None)
-            if err or resp.status != 200:
-                raise RuntimeError(err or f"RSS HTTP {resp.status}")
-            for doc in parse_rss_xml(gate_text(resp), feed_label=url):
-                summary = _hydrate_summary(doc["summary"], doc["url"], fetcher=fetcher, timeout=timeout)
-                doc["summary"] = summary
-                doc["raw_text"] = summary
-                all_items.append(doc)
+            try:
+                # The gate already retries; call it once per feed.
+                resp = _fetch(url, timeout=timeout, fetcher=fetcher, source_id="rss")
+                if gate_not_modified(resp):
+                    continue
+                every_unchanged = False
+                err = getattr(resp, "error", None)
+                if err or resp.status != 200:
+                    errors.append(err or f"RSS HTTP {resp.status} {url}")
+                    continue
+                batch: list[dict[str, Any]] = []
+                for doc in parse_rss_xml(gate_text(resp), feed_label=url):
+                    if url in registered:
+                        src = registered[url]
+                        doc["meta"].update(authority_tier=src["authority_tier"], source_id=src["id"],
+                                           chunk_profile=src["chunk_profile"])
+                        attach_source_meta(doc, src["id"])
+                        # Feed order changes as new entries arrive, but the published revision does not.
+                        doc["event_seq"] = f'{doc["published_at"]}:{doc["doc_id"]}'
+                    batch.append(finish_doc(doc))
+                if hydrate_articles:
+                    _apply_hydration(batch, fetcher=fetcher, timeout=timeout, fetch=_fetch)
+                all_items.extend(batch)
+            except Exception as exc:
+                every_unchanged = False
+                errors.append(f"{url}: {type(exc).__name__}: {exc}")
+        if not all_items and errors:
+            raise RuntimeError("; ".join(errors))
         return None if every_unchanged else all_items
 
-    return run_with_receipt("rss", _run)
+    receipt = run_with_receipt("rss", _run)
+    receipt.metrics["fetch_count"] = fetches["n"]
+    if feed_urls and len(feed_urls) == 1:
+        rows = load_registry().get("sources") or []
+        source_id = next((row.get("id") for row in rows if isinstance(row, dict) and row.get("url") == feed_urls[0]), None)
+        if isinstance(source_id, str) and source_id:
+            receipt.metrics["source_id"] = source_id
+    return receipt

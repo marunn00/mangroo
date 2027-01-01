@@ -1,6 +1,8 @@
 node_modules/
 .venv313/
-runtime/*.sqlite3
+runtime/
+web/public/snapshot_v2.json
+**/*.tsbuildinfo
 assets/vendor/
 traces/
 exports/

@@ -34,12 +34,15 @@
     "tw-animate-css": "^1.5.0"
   },
   "devDependencies": {
+    "@stylexjs/stylex": "^0.19.2",
+    "@stylexjs/unplugin": "^0.19.2",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "oxlint": "^1.98.0",
     "typescript": "~7.1.2",
+    "unplugin": "^2.3.11",
     "vite": "^8.4.5"
   }
 }

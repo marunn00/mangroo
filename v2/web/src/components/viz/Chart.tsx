@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef } from 'react'
 import { init, use as registerCharts, type EChartsCoreOption } from 'echarts/core'
 import { BarChart, LineChart, SankeyChart, ScatterChart } from 'echarts/charts'
-import { DataZoomComponent, GridComponent, ToolboxComponent, TooltipComponent } from 'echarts/components'
+import { DataZoomComponent, GridComponent, LegendComponent, ToolboxComponent, TooltipComponent } from 'echarts/components'
 import { LabelLayout } from 'echarts/features'
 import { CanvasRenderer, SVGRenderer } from 'echarts/renderers'
 
-registerCharts([BarChart,LineChart,SankeyChart,ScatterChart,GridComponent,TooltipComponent,ToolboxComponent,DataZoomComponent,LabelLayout,SVGRenderer,CanvasRenderer])
+registerCharts([BarChart,LineChart,SankeyChart,ScatterChart,GridComponent,LegendComponent,TooltipComponent,ToolboxComponent,DataZoomComponent,LabelLayout,SVGRenderer,CanvasRenderer])
 
 function palette(node:HTMLElement) {
   const css = getComputedStyle(node)

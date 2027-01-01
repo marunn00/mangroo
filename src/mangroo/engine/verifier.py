@@ -31,6 +31,24 @@ def _norm_ws(text: str) -> str:
     return _WS_RE.sub(" ", (text or "")).strip()
 
 
+def _clean_evidence_ids(evidence_ids: list[str] | None) -> list[str]:
+    if not evidence_ids:
+        return []
+    return [item.strip() for item in evidence_ids if isinstance(item, str) and item.strip()]
+
+
+def _opposite_slot_conflict(slot: dict | None, claim: str, pool: list[str]) -> bool:
+    """True when both sides of an opposite slot are present and not the same string."""
+    if not isinstance(slot, dict):
+        return False
+    left = _norm_ws(str(slot.get("left") or slot.get("value") or ""))
+    right = _norm_ws(str(slot.get("right") or slot.get("counter") or ""))
+    if not left or not right or left == right:
+        return False
+    blob = _norm_ws("\n".join([claim, *pool]))
+    return left in blob and right in blob
+
+
 def quote_exists_in_source(quote: str, source_text: str) -> bool:
     """DeepTRACE strict literal substring verification (whitespace-normalized only)."""
     q = _norm_ws(quote)
@@ -61,6 +79,8 @@ class FIREVerifier:
         fetch_evidence: Callable[[int, str], list[str]] | None = None,
         initial_confidence_pct: int = 85,
         conflict_signal: bool = False,
+        evidence_ids: list[str] | None = None,
+        opposite_slot: dict | None = None,
     ) -> VerificationResult:
         """Return VERIFIED only when all quotes literally appear in primary source text and no conflict exists."""
         evidence_pool = [s for s in source_texts if s]
@@ -94,7 +114,7 @@ class FIREVerifier:
                 break
 
         # Detect explicit conflict signal or contradictory currency amounts across multiple evidence docs.
-        has_conflict = bool(conflict_signal)
+        has_conflict = bool(conflict_signal) or _opposite_slot_conflict(opposite_slot, claim, evidence_pool)
         if not has_conflict and len(evidence_pool) >= 2:
             per_doc_amounts = [set(_AMOUNT_RE.findall(doc)) for doc in evidence_pool]
             non_empty = [a for a in per_doc_amounts if a]
@@ -109,6 +129,17 @@ class FIREVerifier:
                 matched_quotes=matched,
                 missing_quotes=missing,
                 reason="복수 1차 근거 간 수치 또는 사실 충돌이 감지되어 CONFLICT로 분류했습니다.",
+            )
+
+        # A matching quote is not evidence until the caller names the evidence row.
+        if not _clean_evidence_ids(evidence_ids):
+            return VerificationResult(
+                verdict="UNVERIFIABLE",
+                confidence_pct=min(self.confidence_cap_pct, 40 if matched else 20),
+                hops_used=hops_used,
+                matched_quotes=matched,
+                missing_quotes=missing,
+                reason="근거 식별자가 없어 UNVERIFIABLE(보류) 처리했습니다.",
             )
 
         # DeepTRACE hard rule: zero quotes or any unmatched quote blocks VERIFIED -> UNVERIFIABLE.

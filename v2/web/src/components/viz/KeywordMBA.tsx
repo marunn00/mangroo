@@ -42,7 +42,7 @@ export default function KeywordMBA({basket,sources,explore,filter}:{basket:Viz['
       </div>
       <div className="concept">
         <h3>{entry.keyword}</h3>
-        {entry.wiki_url && <p>{entry.wiki_summary.slice(0,230)} <a href={entry.wiki_url} target="_blank" rel="noreferrer">위키백과 ↗</a></p>}
+        {entry.wiki_url && entry.wiki_summary && <p>{entry.wiki_summary} <a href={entry.wiki_url} target="_blank" rel="noreferrer">위키백과 ↗</a></p>}
         {current && <>
           <b>{group.keyword} × {current.term}</b>
           <p>{current.blurb}</p>

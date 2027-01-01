@@ -9,7 +9,7 @@ import requests
 from .hydrate import BANNED, KEYS, belongs, domain, source, validate
 from .financial import disclosures
 
-POOL = ThreadPoolExecutor(8)
+POOL = ThreadPoolExecutor(9)
 MIRRORS = ("collector.com.tr",)
 
 
@@ -32,26 +32,28 @@ def issuer_mentioned(name, article):
 
 
 def deduplicate(rows):
+    from .alternatives import sector_issuers
     kept, tokens, removed, indices = [], [], [], {}
     article = next((r for r in rows if r["kind"]=="article"),None)
+    sectors = sector_issuers(article) if article else {}
     for i,row in enumerate(rows, 1):
-        if row.get("role")=="local_annual":
-            kept.append(row)
-            tokens.append(set())
-            indices[i]=len(kept)
-            continue
         if row["kind"]=="dart" and article:
             issuer = row.get("issuer") or row["title"].partition(" ")[0]
             context = dict(article,text=article["text"]+"\n"+article.get("sector_mentions",""))
-            if not issuer_mentioned(issuer,context):
+            if issuer not in sectors and not issuer_mentioned(issuer,context):
                 continue
-        words = title_words(row["title"])
+        words = set() if row["kind"]=="dart" else title_words(row["title"])
         if mirror(row["url"]):
             removed.append(row["domain"])
             continue
         match = next((j for j,seen in enumerate(tokens) if row["url"] == kept[j]["url"] or
                       (words and len(words & seen) / len(words | seen) >= .72)), None)
         if match is not None:
+            old = kept[match]
+            if old["kind"]!="article" and (len(row.get("financials") or [])>len(old.get("financials") or [])
+                    or old.get("highlights_only") and not row.get("highlights_only")
+                    or row["kind"]=="opposition" and old["kind"]=="cross" and not row.get("highlights_only")):
+                kept[match],tokens[match] = row,words
             indices[i] = match+1
             removed.append(row["domain"])
             continue
@@ -105,19 +107,26 @@ def related(term, extract, context):
 
 
 def wiki_summary(text):
-    ends = re.finditer(r"""[.!?。！？]["'”’」』)]*(?=\s|$)""", text)
+    ends = re.finditer(r"""(?<!\.)[.!?。！？]["'”’」』)]*(?=\s|$)""", text)
     end = 0
-    for count, match in enumerate(ends, 1):
+    count = 0
+    for match in ends:
+        segment = text[end:match.start()].strip()
+        if not segment or re.search(r"\b(?:[A-Z]|Dr|Mr|Mrs|Ms|Prof|Inc|Ltd|etc)$",segment):
+            continue
+        count += 1
         end = match.end()
         if count == 3:
             break
-    return text[:end].strip()
+    return text[:end].strip() if count>=2 else ""
 
 
 def wiki(article, end):
     context = article["title"] + "\n" + article["text"][:2400]
     rows = []
     for term in entities(context):
+        if article.get("mode")=="claim" and term not in ENTITIES:
+            continue
         for lang, name in (("ko", term), ("en", ENTITIES.get(term, (term,))[0])):
             remaining = end - time.monotonic()
             if remaining <= 0:
@@ -149,6 +158,8 @@ def exa(article, opposition=False, similar=False):
         return []
     if similar and not article["url"]:
         return []
+    from .alternatives import relevant, subject_query, topic_terms
+    terms = topic_terms(article)
     endpoint = "findSimilar" if similar else "search"
     payload = {"category":"news","numResults":3 if opposition or similar else 5,
                "startPublishedDate":(date.today()-timedelta(days=365)).isoformat()+"T00:00:00Z",
@@ -157,7 +168,10 @@ def exa(article, opposition=False, similar=False):
     if similar:
         payload["url"] = article["url"]
     else:
-        payload.update(type="auto",query=article["title"]+(" 한계 반론 우려 위험 반대 전망" if opposition else ""))
+        subject = article["title"] if article.get("url") and article.get("mode")!="claim" else subject_query(article)
+        if not subject:
+            return []
+        payload.update(type="auto",query=subject+(" 가장 강력한 반론 반대 근거 반증 위험" if opposition else " 주장을 뒷받침하는 근거 통계 실적"))
     r = requests.post("https://api.exa.ai/"+endpoint, headers={"x-api-key":KEYS["EXA_API_KEY"]},
                       json=payload, timeout=4.8, allow_redirects=False)
     r.raise_for_status()
@@ -170,10 +184,14 @@ def exa(article, opposition=False, similar=False):
         highlights = item.get("highlights") or []
         text = item.get("text") or "\n".join(highlights)
         if item.get("title") and text:
+            related_result = bool(item.get("text")) and relevant(item,terms)
+            if opposition:
+                related_result = related_result and bool(re.search(r"반론|반대|반박|반증|우려|위험|한계|둔화|과잉|하방|리스크",text))
             row = source(item["url"], item["title"], text, item.get("publishedDate"),
                          "opposition" if opposition else "cross")
             row.update(author=item.get("author") or "",highlights=highlights,via="Exa "+endpoint,
-                       highlights_only=not bool(item.get("text")))
+                       search_intent="similar" if similar else "opposition" if opposition else "support",
+                       relevance="related" if related_result else "candidate",highlights_only=not related_result)
             from .media import safe_https
             image, icon = safe_https(item.get("image") or ""), safe_https(item.get("favicon") or "")
             if image:
@@ -191,32 +209,32 @@ def dart(article, end=None):
 
 
 def research(article, related=()):
-    from .alternatives import blocked, excluded, history, local_filings, sector_context
+    from .alternatives import blocked, excluded, history, local_filings, sector_issuers
     end = time.monotonic()+5
     from .alternatives import JOBS
     hosts = excluded(article)
+    mentioned = "\n".join(sector_issuers(article))
+    article["sector_mentions"]=mentioned
     jobs = [POOL.submit(fn,article,hosts,end-.1) for fn in JOBS.values()]
     jobs += [POOL.submit(wiki, article, end-.1), POOL.submit(dart, article,end-.1),
-             POOL.submit(exa, article, False, False), POOL.submit(exa, article, False, True)]
+             POOL.submit(exa, article, False, False), POOL.submit(exa, article, True, False)]
+    if article.get("url") and article.get("mode")!="claim":
+        jobs.append(POOL.submit(exa,article,False,True))
     dated = history(article,hosts,related)
     done, pending = wait(jobs, timeout=max(0, end-time.monotonic()))
     for job in pending:
         job.cancel()
     rows = [article]
     trace = []
-    for label, job in zip((*JOBS, "위키백과", "전자공시", "Exa 검색", "Exa 유사"), jobs):
+    for label, job in zip((*JOBS, "위키백과", "전자공시", "Exa 검색 지지 근거", "Exa 최강 반론", "Exa 유사"), jobs):
         if job not in done or job.exception():
             trace.append(label + (" 시간 초과" if job in pending else " 연결 실패"))
             continue
         found = job.result()
         if label in JOBS or label.startswith("Exa"):
-            seen = {row["domain"] for row in rows if not row.get("highlights_only")}
-            found = [row for row in found if row["domain"] not in seen
-                     and not blocked(row["url"],hosts) and not mirror(row["url"])]
+            found = [row for row in found if not blocked(row["url"],hosts) and not mirror(row["url"])]
         rows.extend(found)
         trace.append(f"{label} {len(found)}건")
-    mentioned="\n".join(row["issuer"] for row in sector_context(article))
-    article["sector_mentions"]=mentioned
     rows.extend(local_filings(article["title"]+"\n"+article["text"]+"\n"+mentioned))
     rows.extend(dated)
     rows.sort(key=lambda row: bool(row.get("highlights_only")))

@@ -8,6 +8,8 @@ from typing import Any, Callable
 
 from mangroo.collectors.base import SourceReceipt, run_with_receipt
 from mangroo.collectors.http_gate import fetch_url
+from mangroo.collectors.normalizer import finish_doc
+from mangroo.collectors.registry import attach_source_meta
 from mangroo.collectors.rss import canonical_index_doc, gate_not_modified, gate_text
 from mangroo.config import FETCH_TIMEOUT_SEC
 
@@ -28,11 +30,16 @@ _OFFLINE_ARTICLES: tuple[dict[str, str], ...] = (
 )
 
 
-def build_gdelt_url(query: str, *, timespan: str = "24h") -> str:
-    """DOC API artlist URL. GDELT DOC 2.0 does not use an API key."""
+def build_gdelt_url(query: str, *, timespan: str = "24h", lang: str = "korean") -> str:
+    """DOC API artlist URL. lang=korean is the default; lang=all drops sourcelang."""
+    text = " ".join(str(query or "").split())
+    if lang == "all":
+        text = " ".join(part for part in text.split() if not part.lower().startswith("sourcelang:"))
+    elif "sourcelang:" not in text.lower():
+        text = f"{text} sourcelang:{lang}".strip()
     params = urllib.parse.urlencode(
         {
-            "query": query,
+            "query": text,
             "mode": "artlist",
             "format": "json",
             "timespan": timespan,
@@ -58,15 +65,20 @@ def _docs_from_articles(articles: list[dict[str, Any]]) -> list[dict[str, Any]]:
         summary = str(art.get("snippet") or art.get("description") or title)
         seen = _parse_seen(str(art.get("seendate") or ""))
         items.append(
-            canonical_index_doc(
-                source="gdelt",
-                title=title,
-                link=link,
-                summary=summary,
-                external_id=link,
-                published_at=seen,
-                feed_label="gdelt",
-                seq=idx,
+            finish_doc(
+                attach_source_meta(
+                    canonical_index_doc(
+                        source="gdelt",
+                        title=title,
+                        link=link,
+                        summary=summary,
+                        external_id=link,
+                        published_at=seen,
+                        feed_label="gdelt",
+                        seq=idx,
+                    ),
+                    "gdelt_doc",
+                )
             )
         )
     return items
@@ -89,6 +101,7 @@ def collect_gdelt(
     *,
     offline: bool = True,
     query: str = "sourcelang:korean",
+    lang: str = "korean",
     fixture_bytes: bytes | None = None,
     fetcher: Callable[..., Any] | None = None,
     timeout: float = FETCH_TIMEOUT_SEC,
@@ -105,7 +118,7 @@ def collect_gdelt(
             return _docs_from_articles(_articles_from_payload(fixture_bytes))
 
         resp = fetch_url(
-            build_gdelt_url(query),
+            build_gdelt_url(query, lang=lang),
             timeout=timeout,
             fetcher=fetcher,
             source_id="gdelt",

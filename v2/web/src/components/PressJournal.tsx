@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { ArrowUpRight, Check, Download, PencilLine, Plus, Search, Trash2 } from 'lucide-react'
+import { AstrolabePlate } from './SketchPlates'
 import './PressJournal.css'
 
 type Source = { title:string; url:string; quote:string; publisher:string; date:string; analysis?:{id:string;sample:boolean} }
@@ -144,7 +145,7 @@ export default function PressJournal({seed,onRead,onCompare}:Props) {
     </header>
     {error && <p role="alert">{error}</p>}
     <div className="pj-spread">
-      <section className="pj-page" aria-label="기록 쓰기">
+      <section className="pj-page mist-arrive" aria-label="기록 쓰기">
         <div className="pj-line">
           <time dateTime={entry.day}>{entry.day.replaceAll('-','. ')}</time>
           <span role="status">{!error && (draft ? '임시 저장됨' : saved ? '저장됨' : '새 기록')}</span>
@@ -214,7 +215,9 @@ export default function PressJournal({seed,onRead,onCompare}:Props) {
             {item.source?.publisher && <small>{item.source.publisher}</small>}
           </button>)}
           {!matches.length && <p>일치하는 기록이 없습니다.</p>}
-        </> : <div className="pj-empty"><h3>첫 장을 펼치세요.</h3>
+        </> : <div className="pj-empty">
+          <figure className="plate-frame pj-plate"><AstrolabePlate/><figcaption>Fig. 05 — 읽기 일지 도판</figcaption></figure>
+          <h3>첫 장을 펼치세요.</h3>
           <p>기사나 보도 비교에서 기록을 시작하면 출처와 인용문이 함께 남습니다. 지금 바로 한 줄을 적어도 좋습니다.</p>
           <button onClick={() => note.current?.focus()}>첫 문장 쓰기 <PencilLine/></button>
         </div>}

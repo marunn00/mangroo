@@ -1,11 +1,12 @@
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import { unplugin as stylex } from '@stylexjs/unplugin'
 import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), {
+  plugins: [stylex.vite(), react(), tailwindcss(), {
     name: 'offline-reader',
     generateBundle(_, bundle) {
       const paths = Object.keys(bundle).filter(path => path.startsWith('assets/')).sort()

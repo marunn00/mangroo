@@ -73,7 +73,7 @@
         ],
         "properties": {
           "event_id": { "type": "string", "minLength": 1 },
-          "source": { "type": "string", "enum": ["dart", "koneps", "rss", "hwpx", "rumor_xray"] },
+          "source": { "type": "string", "enum": ["dart", "koneps", "rss", "hwpx", "gdelt", "geeknews", "guardian", "wiki", "html_diff", "exa", "rumor_xray"] },
           "title": { "type": "string", "minLength": 1 },
           "brief": { "type": "string" },
           "valid_at": { "type": "string", "format": "date-time" },

@@ -4,9 +4,9 @@
 
 ## 1. 아키텍처 결정 (후보 A 확정)
 - **`index.html` 동결**: 과제 제안·기술 브리프 소개 페이지로 유지하고 기능 추가를 중단합니다.
-- **`app.html` 단일 실앱 + 최소 PWA 2파일(`manifest.webmanifest`, `sw.js`)**:
-  - 맥(Mac) 발표 화면: 로컬 `http://127.0.0.1:8765/app.html` (`LIVE` 모드, 8개 실 API 연결).
-  - 청중 QR 체험 화면: GitHub Pages `https://marunn00.github.io/mangroo/app.html` (`SNAPSHOT` + 오프라인 PWA 캐시 모드).
+- **`app.html` 단일 실앱 + 최소 PWA 2파일(`manifest.webmanifest`, `sw.js`) + 로컬 벤더(`assets/vendor/*.js`)**:
+  - 맥(Mac) 발표 화면: 로컬 `http://127.0.0.1:8765/app.html` (`LIVE` 모드, 10종 실 API 연결, 3-Zone × 4-Tab 워크스페이스, `⌘K` 커맨드 팔레트, ECharts 2-Hop/2D 지도).
+  - 청중 QR 체험 화면: GitHub Pages `https://marunn00.github.io/mangroo/app.html` (`SNAPSHOT` + 오프라인 PWA 캐시 모드, 모바일 하단 3탭 자동 전환).
   - 발표 직전 `python3 scripts/export_snapshot.py` 1회 실행 후 배포해 맥과 청중 폰 데이터를 일치시킵니다.
 
 ## 2. 글 구분 2배지 및 MVP 대상 (5+1종)

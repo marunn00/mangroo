@@ -3,11 +3,11 @@ import scrollama from 'scrollama'
 import { motion, useReducedMotion } from 'motion/react'
 import type { Analysis } from '../api'
 import { Inline } from './CitationReader'
-import AdaptiveArtifactCanvas from './AdaptiveArtifactCanvas'
+import AdaptiveArtifactCanvas, { chartViews } from './AdaptiveArtifactCanvas'
 import FactTimelinePanel from './FactTimelinePanel'
 import type { Filter } from './viz/VizStage'
 
-const extra = [['signal','검증 신호'],['table','사진과 표'],['breakdown','공시'],['sankey','관계'],['keywords','용어']] as const
+const canvasSpring = {type:'spring',stiffness:420,damping:34} as const
 const readingLine = .55
 
 function useWide() {
@@ -28,9 +28,9 @@ export default function ScrollyStory(props:StoryProps) {
 }
 
 function StoryReader({data, filter, picked, selected, explore}:StoryProps) {
-  const beats = data.story?.story_beats.filter(beat => beat.chart_view !== 'what_if') || []
+  const {beats,extra} = chartViews(data)
   const [index,setIndex] = useState(0)
-  const [override,setOverride] = useState('')
+  const [override,setOverride] = useState(()=>beats.length ? '' : extra[0]?.[0] || '')
   const story = useRef<HTMLElement>(null)
   const jump = useRef(false)
   const wide = useWide()
@@ -58,7 +58,7 @@ function StoryReader({data, filter, picked, selected, explore}:StoryProps) {
     window.addEventListener('resize', redraw)
     return () => { window.removeEventListener('resize', redraw); scroller.destroy() }
   }, [beats.length, data.id, override, wide])
-  if (!active) return null
+  if (!active && !override) return null
   function go(next:number) {
     if (next===index && !override) {
       story.current?.querySelector(`[data-beat="${active.step}"]`)?.scrollIntoView({block:'start'})
@@ -71,7 +71,7 @@ function StoryReader({data, filter, picked, selected, explore}:StoryProps) {
   const canvas = (view:string) => <AdaptiveArtifactCanvas key={data.id+view} data={data} view={view} filter={filter} explore={explore}/>
   return <section id="story" ref={story} className="scrolly" data-scrolly aria-label="도표로 읽기">
     <div className="mini">
-      <nav aria-label="스토리 이동" onKeyDown={event => {
+      {active && <nav aria-label="스토리 이동" onKeyDown={event => {
         const buttons = Array.from(event.currentTarget.querySelectorAll('button'))
         const current = buttons.indexOf(event.target as HTMLButtonElement)
         const next = {ArrowRight:(current+1)%beats.length, ArrowLeft:(current+beats.length-1)%beats.length, Home:0, End:beats.length-1}[event.key]
@@ -82,17 +82,17 @@ function StoryReader({data, filter, picked, selected, explore}:StoryProps) {
       }}>
         {beats.map((beat, i) => <button key={beat.step} aria-current={!override && index===i ? 'step' : undefined}
           onClick={() => go(i)}><span>{beat.step}</span> {beat.kicker}</button>)}
-      </nav>
-      <select aria-label="도표 보기 선택" value={override} onChange={event => {
+      </nav>}
+      {!!extra.length && <select aria-label="도표 보기 선택" value={override} onChange={event => {
         jump.current = true
         setOverride(event.target.value)
       }}>
-        <option value="">다른 보기</option>
+        {active && <option value="">다른 보기</option>}
         {extra.map(([key,label]) => <option key={key} value={key}>{label}</option>)}
-      </select>
+      </select>}
     </div>
     {override ? <div className="story-tool">
-      <button onClick={() => go(index)}>← {active.step} {active.kicker} 다시 보기</button>
+      {active && <button onClick={() => go(index)}>← {active.step} {active.kicker} 다시 보기</button>}
       {canvas(override)}
     </div> : <div className="scrolly-grid">
       <div>
@@ -109,7 +109,7 @@ function StoryReader({data, filter, picked, selected, explore}:StoryProps) {
       </div>
       {wide && <motion.div className="canvas-sticky" key={active.step}
         initial={reduce ? false : {opacity:.65,y:12}} animate={{opacity:1,y:0}}
-        transition={{type:'spring',stiffness:420,damping:34}}>{canvas(active.chart_view)}</motion.div>}
+        transition={canvasSpring}>{canvas(active.chart_view)}</motion.div>}
     </div>}
   </section>
 }

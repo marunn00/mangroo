@@ -1,0 +1,14 @@
+model_verbosity = "low"
+tool_output_token_limit = 3000
+
+[skills]
+include_instructions = false
+
+[mcp_servers.vercel]
+enabled = false
+
+[mcp_servers.openaiDeveloperDocs]
+url = "https://developers.openai.com/mcp"
+enabled_tools = ["search_openai_docs", "fetch_openai_doc"]
+startup_timeout_sec = 8
+tool_timeout_sec = 15

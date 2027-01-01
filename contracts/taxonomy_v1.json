@@ -1,0 +1,73 @@
+{
+  "version": "v1",
+  "axes": ["subject", "geo", "authority", "modality", "time_horizon"],
+  "domains": {
+    "CORP": "기업",
+    "POL": "정치",
+    "AI": "인공지능",
+    "ECO": "경제",
+    "LAW": "법",
+    "SOC": "사회"
+  },
+  "desks": {
+    "CORP.SEMI": "반도체",
+    "CORP.EARN": "실적·공시",
+    "CORP.IND": "산업",
+    "CORP.ENRG": "에너지",
+    "POL.PARL": "국회",
+    "POL.DIPL": "외교",
+    "POL.EXEC": "행정부",
+    "POL.SEC": "안보",
+    "AI.MODEL": "모델",
+    "AI.OSS": "오픈소스",
+    "AI.POL": "인공지능 정책",
+    "AI.SAFE": "안전",
+    "ECO.MACRO": "거시",
+    "ECO.TRADE": "통상",
+    "ECO.MONETARY": "통화",
+    "ECO.MKT": "금융시장",
+    "LAW.COURT": "사법",
+    "LAW.REG": "규제",
+    "LAW.PROC": "조달",
+    "SOC.HLTH": "보건",
+    "SOC.LABR": "노동",
+    "SOC.CLIM": "기후",
+    "SOC.CITY": "생활·지역"
+  },
+  "geos": {
+    "KR": "한국",
+    "US": "미국",
+    "CN": "중국",
+    "EU": "유럽",
+    "JP": "일본",
+    "GLOBAL": "글로벌"
+  },
+  "authorities": {
+    "T1": "1차 공식",
+    "T2": "공식 연구",
+    "T3": "언론",
+    "T4": "참고"
+  },
+  "modalities": {
+    "news": "뉴스",
+    "filing": "공시",
+    "notice": "고시",
+    "research": "연구",
+    "blog": "블로그",
+    "social": "소셜",
+    "reference": "참고"
+  },
+  "time_horizons": {
+    "breaking": "속보",
+    "daily": "일간",
+    "structural": "구조"
+  },
+  "legacy_beat_map": {
+    "disclosure": {"domain": "CORP", "default_desk": "CORP.EARN", "geo": "KR"},
+    "procurement": {"domain": "LAW", "default_desk": "LAW.PROC", "geo": "KR"},
+    "policy": {"domain": "POL", "default_desk": "POL.EXEC", "geo": "KR"},
+    "world": {"domain": "POL", "default_desk": "POL.DIPL", "geo": "GLOBAL"},
+    "tech": {"domain": "AI", "default_desk": "AI.OSS", "geo": "KR"},
+    "reference": {"domain": "SOC", "default_desk": "SOC.CITY", "geo": "GLOBAL"}
+  }
+}

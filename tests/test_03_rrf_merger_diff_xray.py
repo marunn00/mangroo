@@ -20,6 +20,17 @@ from mangroo.storage.ledger import BiTemporalLedger  # noqa: E402
 
 
 class TestRrfMergerDiffXray(unittest.TestCase):
+    def test_unrelated_headlines_do_not_merge_on_common_feed_boilerplate(self):
+        ledger = BiTemporalLedger(":memory:")
+        self.addCleanup(ledger.close)
+        merger = EventMerger(ledger, HybridIndex(ledger))
+        common = "Read the full story on the official site with more news and updates. " * 4
+        for key, title in (("a", "Quarterly chip supply forecasts"), ("b", "Local council elections")):
+            doc = {"source": "rss", "event_id": key, "doc_id": key, "event_seq": "1",
+                   "external_id": key, "title": title, "summary": common, "raw_text": common,
+                   "url": f"https://example.org/{key}", "published_at": "2026-01-01T00:00:00Z"}
+            self.assertEqual(merger.merge_and_ingest(doc)["event_id"], key)
+
     def test_rrf_merges_5_rehashes_into_1_event_and_keeps_2_distinct(self) -> None:
         rc = collect_rss(offline=True, fixture_path=DEFAULT_FIXTURES_DIR / "rss_rehash.xml")
         self.assertEqual(rc.status, "ok")

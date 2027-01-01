@@ -1,7 +1,7 @@
 import { Flag, ArrowUpRight } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { counterEvidence, TIMEOUT, post, type Analysis, type Claim } from '../api'
+import { compactWon, counterEvidence, TIMEOUT, post, type Analysis, type Claim } from '../api'
 import { Cite, citationLabel, matchesSource } from './CitationReader'
 
 const labels:Record<string,string> = {forecast:'전망',benchmark:'성능 지표',primary:'발표 수치'}
@@ -31,10 +31,10 @@ function Fact({claim:c,data:d,number,selected,filter}:{claim:Claim;data:Analysis
       <strong>{c.verdict}</strong>주장 {number} / {labels[c.category]}
       <button onClick={dispute} disabled={sent}><Flag/>{sent?'접수됨':'이의 제기'}</button>
     </div>
-    <h3>{c.text}</h3>
+    <h3>{compactWon(c.text)}</h3>
     {c.citations?.filter(ref=>ref.role!=='original' && matchesSource(ref,d.sources)).map(ref=>
-      <blockquote key={ref.source_index}>{citationLabel[ref.role]} <Cite s={d.sources[ref.source_index-1]} label={`[${ref.source_index}]`}/> “{ref.quote}”</blockquote>)}
-    {c.nuance.map((s,i)=><p key={i}>{s}</p>)}
+      <blockquote key={ref.source_index}>{citationLabel[ref.role]} <Cite s={d.sources[ref.source_index-1]} label={`[${ref.source_index}]`}/> {ref.role==='filing'?compactWon(ref.quote):`“${ref.quote}”`}</blockquote>)}
+    {c.nuance.map((s,i)=><p key={i}>{compactWon(s)}</p>)}
     <div className="proof">
       원문 <Cite s={d.article} label="[1]"/>
       {c.evidence_indices.length?'대조 자료':'독립 근거 부족'}

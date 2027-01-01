@@ -10,7 +10,7 @@ export default function RelationSankey({data,sources,filter}:{data:Viz['relation
   const item=evidence[selected]
   const row=item && sources[item.source_index-1]
   const groups = ['요인','분야',data.evidence?'관계자':'관계자·매체']
-  if(!data.links.length) return <p>요인, 분야, 관계자가 함께 명시된 문장을 찾지 못했습니다.</p>
+  if(!data.links.length || !data.nodes.length) return null
   const maxN = Math.max(...groups.map(g=>data.nodes.filter(n=>n.group===g).length))
   return <>
     <div className="chart-lead"><h3>기사 속 연결 관계</h3><span>선 굵기 = 관련 문장 수</span></div>

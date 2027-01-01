@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
-import { post, TIMEOUT, type Analysis, type Citation, type Source } from '../api'
+import { compactWon, post, TIMEOUT, type Analysis, type Citation, type Source } from '../api'
 import { citationLabel, matchesSource } from './CitationReader'
 import './EvidenceDesk.css'
 
@@ -116,7 +116,8 @@ function Reader({ data }: { data: Analysis }) {
     ?? sources.find(s => refs.some(ref=>ref.source_index===s.number))
     ?? readable[0] ?? sources[0]
   const citation = refs.find(ref=>ref.source_index===selected?.number)
-  const { parts, anchor } = passages(selected?.source.text ?? '', citation)
+  const filing = selected?.source.kind==='dart'
+  const { parts, anchor } = filing ? {parts:citation ? [citation.quote] : [],anchor:0} : passages(selected?.source.text ?? '', citation)
   const page = position ?? (citation ? anchor : Math.max(0,parts.findIndex(line=>/[.!?。][”’"]?\s*$/.test(line))))
   const excerpt = parts[page]
 
@@ -147,14 +148,14 @@ function Reader({ data }: { data: Analysis }) {
               setPicked(undefined)
               setPage(undefined)
             }}>
-              {data.claims.map((item, i) => <option key={i} value={i}>{i + 1} / {data.claims.length}　{item.text}</option>)}
+              {data.claims.map((item, i) => <option key={i} value={i}>{i + 1} / {data.claims.length}　{compactWon(item.text)}</option>)}
             </select>
           </label>
           <div className="ed-verdict"><strong>{claim.verdict}</strong>
             <small>{claim.evidence_indices.length ? `판정 근거 ${claim.evidence_indices.map(i => `[${i}]`).join(' ')}` : '독립 근거 미확인'}</small>
           </div>
-          <h3 className="ed-claim">{claim.text}</h3>
-          {claim.nuance.map(line=><p key={line}>{line}</p>)}
+          <h3 className="ed-claim">{compactWon(claim.text)}</h3>
+          {claim.nuance.map(line=><p key={line}>{compactWon(line)}</p>)}
           {readableUrl(data.article.url) && <a href={data.article.url} target="_blank" rel="noreferrer">[1] 기사 원문 <ArrowUpRight/></a>}
       </div>
       {selected && <div>
@@ -178,12 +179,12 @@ function Reader({ data }: { data: Analysis }) {
             <small>{page===anchor ? citationLabel[citation.role] : '인용 전후 문맥'} [{citation.source_index}] · 인용 위치: {citation.field==='title'?'제목':'본문'} {citation.start+1}–{citation.end}자</small>
             {page!==anchor && <button type="button" onClick={()=>setPage(undefined)}>인용으로 돌아가기</button>}
           </div>}
-          <blockquote className="ed-passage" tabIndex={0} key={`${link}:${page}`} aria-label="선택한 발췌">{excerpt}</blockquote>
-          <div className="ed-pages">
+          <blockquote className="ed-passage" tabIndex={0} key={`${link}:${page}`} aria-label="선택한 발췌">{filing?compactWon(excerpt):excerpt}</blockquote>
+          {!filing && <div className="ed-pages">
             <button type="button" disabled={!page} onClick={() => setPage(page - 1)}><ChevronLeft aria-hidden="true"/>이전</button>
             <small role="status">발췌 {page + 1} / {parts.length}　{Array.from(excerpt).length}자</small>
             <button type="button" disabled={page + 1 === parts.length} onClick={() => setPage(page + 1)}>다음<ChevronRight aria-hidden="true"/></button>
-          </div>
+          </div>}
         </> : null}
       </div>}
     </div>

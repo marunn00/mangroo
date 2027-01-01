@@ -84,14 +84,10 @@ function Points({article, points}:{article:Article; points:{label:string;value:s
   </>
 }
 
-function Originals({article, points}:{article:Article; points:{label:string;value:string}[]}) {
+function Originals({article}:{article:Article}) {
   const tables = article.tables?.filter(table => table.rows.length) || []
   return <div className="story-originals">
-    <h2>기사에 실린 표</h2>
-    {!tables.length && <>
-      <p>수집한 본문에는 원문 표가 없습니다. {article.url && <a href={article.url} target="_blank" rel="noreferrer">기사에서 확인 ↗</a>}</p>
-      {!!points.length && <><h3>본문에서 뽑은 수치</h3><Points points={points} article={article}/></>}
-    </>}
+    {!!tables.length && <h2>기사에 실린 표</h2>}
     {tables.map((table,i) => {
       const title = table.caption || `원문 표 ${i+1}`
       return <div className="story-table" tabIndex={0} role="region" aria-label={title} key={i}>
@@ -101,7 +97,6 @@ function Originals({article, points}:{article:Article; points:{label:string;valu
         </table>
       </div>
     })}
-    <h2>기사 사진</h2>
     <ArticlePhotos article={article}/>
   </div>
 }
@@ -110,11 +105,12 @@ const metrics = ['매출액','영업이익'] as const
 const changeFormat = new Intl.NumberFormat('ko-KR', {style:'percent',signDisplay:'exceptZero',minimumFractionDigits:1})
 const trillion = (amount:number) => `${(amount/1e12).toFixed(1)}조`
 
-function BarList({years,metric}:{years:AnnualRow[];metric:typeof metrics[number]}) {
-  const rows = years.flatMap(({year,[metric]:amount}) => {
+function BarList({years,metric}:{years:(AnnualRow & {yoy_pct?:number|null})[];metric:typeof metrics[number]}) {
+  const rows = years.flatMap(({year,[metric]:amount,yoy_pct}) => {
     if (amount == null) return []
     const prev = years.find(row => row.year === year-1)?.[metric]
-    return [{year,amount,change:prev ? changeFormat.format((amount-prev)/Math.abs(prev)) : ''}]
+    const rate = metric==='매출액' && yoy_pct!=null ? yoy_pct/100 : prev ? (amount-prev)/Math.abs(prev) : null
+    return [{year,amount,change:rate==null ? '' : changeFormat.format(rate)}]
   })
   if (!rows.length) return null
   const latest = rows.at(-1)?.change
@@ -136,8 +132,8 @@ function BarList({years,metric}:{years:AnnualRow[];metric:typeof metrics[number]
 
 export function AnnualResults({companies}:{companies:NonNullable<Analysis['financial_context']>}) {
   return <section className="annual-results" aria-label="OpenDART 연간 실적">
-    <h2>연간 실적</h2>
-    <p>OpenDART 기준, 단위는 조원(KRW)입니다. 전년 대비 증감률은 반올림 전 금액과 전년 실적의 절댓값으로 계산합니다.</p>
+    <h2>OpenDART 연간 실적</h2>
+    <p>단위는 조 원입니다. 증감률은 전년 대비 변화액을 전년 실적의 절댓값으로 나눴습니다.</p>
     {companies.map(({issuer,years}) => <section key={issuer}>
       <h3>{issuer}</h3>
       <div className="annual-metrics">{metrics.map(metric => <BarList key={metric} metric={metric} years={years}/>)}</div>
@@ -145,6 +141,35 @@ export function AnnualResults({companies}:{companies:NonNullable<Analysis['finan
         aria-label={`${issuer} ${year}년 사업보고서`}>{year}년 사업보고서 ↗</a>)}</div>
     </section>)}
   </section>
+}
+
+function datedEvents(data:Analysis) {
+  const swim = data.viz?.swimlane
+  const dated = swim?.events.filter(event=>event.date && event.lane) ?? []
+  return dated.length ? dated : swim?.business?.filter(event=>event.date && event.lane) ?? []
+}
+
+export function chartViews(data:Analysis) {
+  const {article,viz,story} = data
+  const adaptive = story?.adaptive_data
+  const breakdown = viz?.breakdown_pl
+  const available:Record<string,boolean> = {
+    sector_matrix:!!adaptive?.sectors.length,
+    slope_jump:!!adaptive?.points.length,
+    delta_diff:!!adaptive?.rows.some(row=>row.before && row.after) || !!adaptive?.points.length,
+    claims:!!data.claims.length,
+    timeline:!!datedEvents(data).length,
+    signal:!!viz?.warning_poster.total_sources,
+    table:!!(article.image || article.photos?.some(photo=>photo.url) || article.tables?.some(table=>table.rows.length)),
+    breakdown:!!(breakdown?.waterfall.length || breakdown?.annual?.some(row=>row.waterfall.length) || breakdown?.tree.length),
+    sankey:!!viz?.relation_sankey.links.length && !!viz.relation_sankey.nodes.length,
+    keywords:!!viz?.keyword_basket.some(item=>item.related_sub.length),
+  }
+  available.timeline_story = available.timeline
+  const beats = story?.story_beats.filter(beat=>available[beat.chart_view]) ?? []
+  const choices = [['timeline','시간 흐름'],['signal','검증 신호'],['table','원문 자료'],['breakdown','증감 분석'],['sankey','관계'],['keywords','용어']]
+  const extra = choices.filter(([view])=>available[view] && !beats.some(beat=>beat.chart_view===view || (view==='timeline' && beat.chart_view==='timeline_story')))
+  return {beats,extra}
 }
 
 export default function AdaptiveArtifactCanvas({data, view, filter, explore}:{data:Analysis; view:string; filter:Filter; explore:(query:string)=>void}) {
@@ -165,15 +190,15 @@ export default function AdaptiveArtifactCanvas({data, view, filter, explore}:{da
   } else if (view==='timeline' || view==='timeline_story') {
     const swim = data.viz?.swimlane
     if (swim) {
-      const events = swim.events.some(event=>event.date) ? swim.events : swim.business || []
+      const events = datedEvents(data)
       body = <SwimlaneChart lane={{...swim,events}} sources={data.sources} filter={filter}/>
     }
   } else if (view==='signal') {
     body = <GlobalWarningBanner data={data}/>
   } else if (view==='table') {
-    body = <Originals article={data.article} points={points}/>
+    body = <Originals article={data.article}/>
   } else if (view==='sankey' && data.viz) body = <RelationSankey data={data.viz.relation_sankey} sources={data.sources} filter={filter}/>
-  else if (view==='keywords' && data.viz) body = <KeywordMBA basket={data.viz.keyword_basket} sources={data.sources} explore={explore} filter={filter}/>
+  else if (view==='keywords' && data.viz) body = <KeywordMBA basket={data.viz.keyword_basket.filter(item=>item.related_sub.length)} sources={data.sources} explore={explore} filter={filter}/>
   else if (view==='breakdown' && data.viz) body = <BreakdownPL data={data.viz.breakdown_pl} filter={filter}/>
   else if (view==='claims' && data.claims.length) body = <ol className="claim-list">{data.claims.map(claim => <li key={claim.text}><b>{claim.verdict}</b> <Inline text={claim.text} data={data}/></li>)}</ol>
   if (!body) return null

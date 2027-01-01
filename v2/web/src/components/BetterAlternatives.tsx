@@ -1,4 +1,5 @@
 import { counterEvidence, selectedSource, wikiCards, type Analysis, type Reading } from '../api'
+import { OutletThumb } from './VisualHero'
 
 const ROLES = [
   ['upstream_primary','발표 기관 자료'],
@@ -44,21 +45,22 @@ export default function BetterAlternatives({data,filter}:{data:Analysis;filter:n
   const cards = wikiCards(data)
   if (!groups.length && !cards.length && !data.sector_comparators?.length) return null
   return <section className="related alternatives" data-alternatives>
-    <h2>관련 자료와 배경 지식</h2>
+    <h2>함께 읽을 자료</h2>
     {!!groups.length && <div className="alt-grid story-axes">{groups.map(({role,label,rows},i) => {
       const [row, ...rest] = rows
       const source = data.sources.find(item => item.url===row.url)
-      const thumb = row.image || row.thumbnail || row.favicon || source?.image || source?.thumbnail || source?.favicon || ''
-      const description = row.lines?.join(' ') || blurb(row.why || '', row.text || '')
+      const thumb = row.image || row.thumbnail || source?.image || source?.thumbnail || ''
+      const filing = row.kind==='dart' || source?.kind==='dart'
+      const description = filing ? '' : row.lines?.join(' ') || blurb(row.why || '', row.text || '')
       return <article key={role}>
         <h3><small>0{i+1}</small> {label}</h3>
           <Byline item={row} data={data}/>
           <a href={row.url} target="_blank" rel="noreferrer">
-            {thumb && <img className="alt-thumb" src={thumb} alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" onError={event => { event.currentTarget.hidden = true }}/>}
+            <OutletThumb className="alt-thumb" name={row.sitename || source?.sitename || row.domain || source?.domain || row.title} src={thumb}/>
             {titleOf(row.title)}
           </a>
           {description && <p>{description}</p>}
-          {!!rest.length && <details>
+          {!!rest.length && <details open={role==='steelman_counter'}>
             <summary>같은 갈래 {rest.length}건</summary>
             {rest.map(item => <div key={item.url}><Byline item={item} data={data}/><a href={item.url} target="_blank" rel="noreferrer">{titleOf(item.title)}</a></div>)}
           </details>}

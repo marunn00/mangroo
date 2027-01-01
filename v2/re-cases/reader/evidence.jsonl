@@ -1,0 +1,6 @@
+{"id":"E-001","source":"web/src/App.tsx:36-80","status":"observed","fact":"검색 실패 후에만 예시 저장본을 열고 취소는 홈으로 돌아간다."}
+{"id":"E-002","source":"web/public/snapshot_v2.json:analyses[*].claims","status":"observed","fact":"세 예시 모두 evidence_indices가 비어 있다. 비교 후보는 판정 근거와 다르다."}
+{"id":"E-003","source":"backend/api.py:59-80","status":"observed","fact":"캐시 조회가 분석 갱신으로 이어질 수 있다."}
+{"id":"E-004","source":"https://developers.openai.com/codex/app-server/","status":"observed","fact":"로컬 stdio에서 initialize 및 account/read를 사용해 인증 여부를 구분할 수 있다."}
+{"id":"E-005","source":"https://developers.openai.com/codex/sdk/","status":"observed","fact":"SDK는 서버에서 스레드를 실행한다. 0.178.0 타입에는 임시 스레드 옵션이 없다."}
+{"id":"E-006","source":"https://developers.openai.com/codex/noninteractive/","status":"observed","fact":"exec는 표준 입력과 임시 세션을 지원한다."}

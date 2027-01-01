@@ -20,7 +20,9 @@
 [data-scrolly] .mini button, [data-scrolly] .mini select {
   min-height:var(--space); font:600 var(--small) var(--sans); border-bottom:2px solid transparent
 }
-[data-scrolly] .mini button span, [data-scrolly] .story-copy small { font-weight:700; color:var(--sub) }
+[data-scrolly] .mini button span, [data-scrolly] .story-copy small { font:700 var(--tiny) var(--mono); color:var(--sub) }
+[data-scrolly] .story-copy { color:var(--sub); transition:color var(--tone) }
+[data-scrolly] .beat[data-active=true] .story-copy { color:var(--ink) }
 [data-scrolly] .mini button:is([aria-current],:hover) {
   color:var(--story-accent); border-bottom-color:currentColor
 }
@@ -36,6 +38,8 @@
   color:var(--story-accent); border-left:var(--s) solid currentColor; padding-left:var(--xs)
 }
 [data-scrolly] [data-canvas] { min-height:0; padding-block:var(--lg) }
+[data-scrolly] .bridge > :only-child { grid-column:1/-1 }
+[data-scrolly] [data-canvas]:empty { display:none }
 [data-scrolly] .story-mark { border-bottom:1px solid var(--rule); font-size:var(--small) }
 [data-scrolly] .story-mark summary {
   display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center;
@@ -109,6 +113,7 @@
 [data-alternatives] .story-axes a:hover { text-decoration:underline }
 [data-alternatives] .story-axes p { color:var(--sub); font-size:var(--small) }
 [data-alternatives] .story-axes img { flex:none }
+[data-alternatives] .outlet-monogram { flex:none; display:grid; place-items:center; background:var(--ink); color:var(--sheet) }
 @media (min-width:960px) {
   [data-scrolly] .scrolly-grid { grid-template-columns:minmax(0, 42fr) minmax(0, 58fr); gap:var(--xl) }
   [data-scrolly] .beat:last-child { min-height:calc(100dvh - var(--story-top) - 4rem) }
@@ -117,10 +122,13 @@
     overflow:auto; padding-inline:var(--xs); scroll-padding:var(--xs)
   }
 }
-[data-alternatives] .alt-grid { display:flex; flex-wrap:wrap }
-[data-alternatives] .alt-grid article { flex:1 1 min(100%,16rem) }
-@media (max-width:1100px) {
-  [data-alternatives] .story-axes article { flex-basis:min(100%,21rem) }
+[data-alternatives] .alt-grid,.guide .columns {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--md)
+}
+[data-alternatives] .alt-grid article:only-child { grid-column:1/-1 }
+.guide .columns>div { min-width:0; overflow-wrap:anywhere }
+@media (max-width:760px) {
+  [data-alternatives] .alt-grid,.guide .columns { grid-template-columns:minmax(0,1fr) }
 }
 @media (max-width:640px) {
   [data-scrolly] .mini { gap:var(--s); padding-inline:0 }
